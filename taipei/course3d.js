@@ -1,10 +1,11 @@
-// 台北馬賽道立體小模型：可愛低多邊形台北，點位標籤，進去跑一下
+// 台北馬賽道立體小模型 v2：台北街廓、磁磚公寓、早晨光線、進去跑一下
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 
 const C = window.COURSE;
 const U = 10; // 1 km = 10 單位
 const RED = 0xE8452C;
+const FULL = 42.195;
 
 // ---------- 座標 ----------
 const P = ([la, lo]) => { const [x, y] = C.raw([la, lo]); return new THREE.Vector3(x * U, 0, -y * U); };
@@ -12,57 +13,69 @@ const RP = C.R.map(P);
 const seg = [0];
 for (let i = 1; i < RP.length; i++) seg.push(seg[i - 1] + RP[i].distanceTo(RP[i - 1]));
 const LEN = seg[seg.length - 1];
-const FULL = 42.195;
-// 環東高架：大約 21.3K 爬上去，25.6K 下來
 const elev = km => km < 21.2 ? 0 : km < 22.2 ? (km - 21.2) * 1.1 : km < 25.3 ? 1.1 : km < 26.1 ? (26.1 - km) / .8 * 1.1 : 0;
 function at(km) {
   const d = THREE.MathUtils.clamp(km / FULL, 0, 1) * LEN;
   let i = 1; while (i < seg.length - 1 && seg[i] < d) i++;
   const t = (d - seg[i - 1]) / (seg[i] - seg[i - 1] || 1);
   const p = RP[i - 1].clone().lerp(RP[i], t); p.y = elev(km);
-  const dir = RP[i].clone().sub(RP[i - 1]).setY(0).normalize();
+  // 轉角處把方向平滑一點
+  const a = Math.max(0, d - .35), b = Math.min(LEN, d + .35);
+  const pa = posAtD(a), pb = posAtD(b);
+  const dir = pb.sub(pa).setY(0).normalize();
   return { p, dir };
 }
+function posAtD(d) { let i = 1; while (i < seg.length - 1 && seg[i] < d) i++; const t = (d - seg[i - 1]) / (seg[i] - seg[i - 1] || 1); return RP[i - 1].clone().lerp(RP[i], t); }
 const SAMPLES = []; for (let k = 0; k <= FULL + 1e-6; k += .05) SAMPLES.push(k);
 const RV = C.RIVER.map(P);
 const RVS = []; for (let i = 1; i < RV.length; i++) { const n = Math.ceil(RV[i].distanceTo(RV[i - 1]) / .5); for (let j = 0; j < n; j++) RVS.push(RV[i - 1].clone().lerp(RV[i], j / n)); } RVS.push(RV[RV.length - 1]);
 const ROUTE2 = SAMPLES.filter((_, i) => i % 3 === 0).map(k => at(k).p);
-
 function minDist(x, z, arr) { let m = 1e9; for (const p of arr) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); }
+// 地理方向（台北街道大致正南北、正東西）
+const EAST = P([25.05, 121.56]).sub(P([25.05, 121.55])).normalize();
+const NORTH = P([25.06, 121.55]).sub(P([25.05, 121.55])).normalize();
+const GRID_ROT = Math.atan2(EAST.x, EAST.z) - Math.PI / 2;
 
 // ---------- 場景 ----------
 const host = document.getElementById('mapScroll');
 host.classList.add('is3d');
 const box = document.createElement('div'); box.className = 'c3d'; host.prepend(box);
 document.getElementById('mapSvg').hidden = true;
+const coarse = matchMedia('(pointer:coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.75 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 box.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9FD6E4);
-scene.fog = new THREE.Fog(0x9FD6E4, 140, 320);
-const camera = new THREE.PerspectiveCamera(32, 1, .1, 800);
+{ // 早晨天空
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const cx = cv.getContext('2d');
+  const g = cx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#7FB6DF'); g.addColorStop(.55, '#CFE3EE'); g.addColorStop(.8, '#F6E2CF'); g.addColorStop(1, '#F9D9BC');
+  cx.fillStyle = g; cx.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
+scene.fog = new THREE.Fog(0xEFE2D4, 150, 360);
+const camera = new THREE.PerspectiveCamera(32, 1, .05, 900);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.screenSpacePanning = false; controls.enableDamping = true; controls.dampingFactor = .09;
-controls.minDistance = 6; controls.maxDistance = 190; controls.maxPolarAngle = 1.25; controls.minPolarAngle = .35;
+controls.minDistance = 5; controls.maxDistance = 200; controls.maxPolarAngle = 1.3; controls.minPolarAngle = .3;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd8ccb2, 1.25));
-const sun = new THREE.DirectionalLight(0xfff6e8, 1.9);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 160 });
-sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
+scene.add(new THREE.HemisphereLight(0xE3EEFA, 0xCBB89A, 1.05));
+const sun = new THREE.DirectionalLight(0xFFD7AE, 2.6);
+sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 1536 : 2048, coarse ? 1536 : 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
+sun.shadow.bias = -.0005; sun.shadow.normalBias = .025;
 scene.add(sun, sun.target);
+// 12 月早上 7 點：太陽在東南東、很低，影子長
+const SUN_DIR = EAST.clone().multiplyScalar(.9).add(NORTH.clone().multiplyScalar(-.42)).setY(.5).normalize();
 
-const M = c => new THREE.MeshLambertMaterial({ color: c });
 const mats = {};
-const mat = c => mats[c] || (mats[c] = M(c));
-const mesh = (g, c, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.Mesh(g, mat(c)); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; };
+const mat = (c, opt) => { const k = c + (opt ? JSON.stringify(opt) : ''); return mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ color: c, ...(opt || {}) })); };
+const mesh = (g, c, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.Mesh(g, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; };
 
-// 底座小島
+// ---------- 底座小島 ----------
 let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
 for (const p of ROUTE2.concat(RVS)) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
 minX -= 7; maxX += 7; minZ -= 7; maxZ += 7;
@@ -73,81 +86,122 @@ minX -= 7; maxX += 7; minZ -= 7; maxZ += 7;
   s.quadraticCurveTo(minX, -minZ, minX, -minZ - r); s.lineTo(minX, -maxZ + r); s.quadraticCurveTo(minX, -maxZ, minX + r, -maxZ);
   const g = new THREE.ExtrudeGeometry(s, { depth: 2.4, bevelEnabled: true, bevelThickness: .5, bevelSize: .6, bevelSegments: 3 });
   g.rotateX(-Math.PI / 2); g.translate(0, -2.9, 0);
-  const land = new THREE.Mesh(g, [mat(0xF1E9D8), mat(0xDCCBA8)]); land.receiveShadow = true; scene.add(land);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat(0x8ECDDF)); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.2; scene.add(sea);
+  const land = new THREE.Mesh(g, [mat(0xE9E3D7), mat(0xCDBB98)]); land.receiveShadow = true; scene.add(land);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshPhongMaterial({ color: 0x86C2D6, shininess: 60, specular: 0x334455 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.2; scene.add(sea);
 }
+const inIsland = (x, z, m = 1.5) => x > minX + m && x < maxX - m && z > minZ + m && z < maxZ - m;
 
 // 帶狀（河、路）
-function ribbon(pts, w, y, color, ys) {
-  const pos = [], idx = [];
+function ribbon(pts, w, y, material, ys) {
+  const pos = [], idx = [], uv = []; let acc = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
     const t = b.clone().sub(a).setY(0).normalize(); const n = new THREE.Vector3(-t.z, 0, t.x).multiplyScalar(w / 2);
-    const yy = y + (ys ? ys[i] : 0);
-    pos.push(pts[i].x + n.x, yy, pts[i].z + n.z, pts[i].x - n.x, yy, pts[i].z - n.z);
+    const yy = y + (ys ? ys[i] : 0); if (i) acc += pts[i].distanceTo(pts[i - 1]);
+    pos.push(pts[i].x + n.x, yy, pts[i].z + n.z, pts[i].x - n.x, yy, pts[i].z - n.z); uv.push(0, acc, 1, acc);
     if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); m.receiveShadow = true; return m;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, typeof material === 'number' ? new THREE.MeshLambertMaterial({ color: material, side: THREE.DoubleSide }) : material); m.receiveShadow = true; return m;
 }
-scene.add(ribbon(RVS, 5.2, .012, 0xC9E3AE)); // 河濱公園
-scene.add(ribbon(RVS, 2.6, .03, 0x6EC3E3)); // 基隆河
+
+// ---------- 街廓（台北棋盤路網） ----------
+const LAT0 = 25.024, LAT1 = 25.092, LON0 = 121.498, LON1 = 121.628, DLA = .0031, DLO = .0034;
+const roadMat = new THREE.MeshLambertMaterial({ color: 0xCFCAC0 });
+const roadMain = new THREE.MeshLambertMaterial({ color: 0xC4BEB3 });
+{
+  const g = new THREE.BoxGeometry(1, .02, 1);
+  const lines = [];
+  for (let la = LAT0, i = 0; la <= LAT1; la += DLA, i++) lines.push([P([la, LON0]), P([la, LON1]), i % 3 === 0]);
+  for (let lo = LON0, i = 0; lo <= LON1; lo += DLO, i++) lines.push([P([LAT0, lo]), P([LAT1, lo]), i % 3 === 0]);
+  // 只畫在島上的部分，切成小段
+  const segs = [];
+  for (const [a, b, main] of lines) { const n = Math.ceil(a.distanceTo(b) / 2); for (let j = 0; j < n; j++) { const p0 = a.clone().lerp(b, j / n), p1 = a.clone().lerp(b, (j + 1) / n); const m = p0.clone().lerp(p1, .5); if (inIsland(m.x, m.z, 1) && minDist(m.x, m.z, RVS) > 1.5) segs.push([p0, p1, main]); } }
+  for (const main of [false, true]) {
+    const list = segs.filter(s => s[2] === main); const im = new THREE.InstancedMesh(g, main ? roadMain : roadMat, list.length); const o = new THREE.Object3D();
+    list.forEach(([p0, p1], i) => { const d = p1.clone().sub(p0); o.position.copy(p0).lerp(p1, .5).setY(.01); o.rotation.set(0, Math.atan2(d.x, d.z), 0); o.scale.set(main ? .5 : .3, 1, d.length() + (main ? .5 : .3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.receiveShadow = true; scene.add(im);
+  }
+}
+// 公園
+const PARK_RECT = [[25.0325, 121.5345, .0046, .0044], [25.0412, 121.5153, .0022, .0016], [25.0355, 121.5215, .0028, .0026]];
+const PARK_PTS = [];
+for (const [la, lo, dla, dlo] of PARK_RECT) {
+  const c = P([la, lo]), a = P([la + dla / 2, lo]).sub(c), b = P([la, lo + dlo / 2]).sub(c);
+  const g = new THREE.PlaneGeometry(1, 1); const m = mesh(g, 0xBFD9A4, c.x, .025, c.z, false); m.rotation.x = -Math.PI / 2; m.rotation.z = GRID_ROT + Math.PI / 2; m.scale.set(b.length() * 2, a.length() * 2, 1); scene.add(m);
+  PARK_PTS.push([c, Math.max(a.length(), b.length())]);
+}
+const inPark = (x, z) => PARK_PTS.some(([c, r]) => Math.hypot(c.x - x, c.z - z) < r * .95);
+
+// 河與河濱
+scene.add(ribbon(RVS, 5.4, .014, 0xC3DDA6));
+scene.add(ribbon(RVS, 3.0, .02, 0xE8E0CF)); // 堤岸步道
+scene.add(ribbon(RVS, 2.5, .032, new THREE.MeshPhongMaterial({ color: 0x5FAFCF, shininess: 80, specular: 0x557788, side: THREE.DoubleSide })));
+
+// 賽道
 const RS = SAMPLES.map(k => at(k).p), RY = SAMPLES.map(k => elev(k));
-scene.add(ribbon(RS, 1.05, .05, 0xFFFFFF, RY));
-const routeLine = ribbon(RS, .5, .065, 0xF29A85, RY); scene.add(routeLine);
+scene.add(ribbon(RS, 1.05, .05, 0x5E5E62, RY)); // 柏油
+{ // 白色邊線
+  const L = [], Rr = []; RS.forEach((p, i) => { const { dir } = at(SAMPLES[i]); const n = new THREE.Vector3(-dir.z, 0, dir.x); L.push(p.clone().addScaledVector(n, .48)); Rr.push(p.clone().addScaledVector(n, -.48)); });
+  scene.add(ribbon(L, .04, .062, 0xF4F1EA, RY)); scene.add(ribbon(Rr, .04, .062, 0xF4F1EA, RY));
+}
+const routeLine = ribbon(RS, .3, .066, 0xE9917E, RY); scene.add(routeLine);
 let doneLine = null;
 function setDone(km) {
   if (doneLine) { scene.remove(doneLine); doneLine.geometry.dispose(); }
   const n = Math.max(2, Math.round(km / .05) + 1);
-  const pts = RS.slice(0, n), ys = RY.slice(0, n);
-  doneLine = ribbon(pts, .52, .075, RED, ys); scene.add(doneLine);
+  doneLine = ribbon(RS.slice(0, n), .32, .075, RED, RY.slice(0, n)); scene.add(doneLine);
 }
-// 高架橋墩
-for (let k = 21.4; k < 26; k += .35) { const { p } = at(k); if (p.y > .15) scene.add(mesh(new THREE.BoxGeometry(.22, p.y, .22), 0xD8D2C6, p.x, p.y / 2, p.z)); }
-{ // 高架橋面
-  const ks = SAMPLES.filter(k => k > 21.15 && k < 26.15);
-  const g = ribbon(ks.map(k => at(k).p), .95, -.06, 0xBDB5A7, ks.map(k => elev(k))); scene.add(g);
-}
+for (let k = 21.4; k < 26; k += .35) { const { p } = at(k); if (p.y > .15) scene.add(mesh(new THREE.BoxGeometry(.24, p.y, .24), 0xCFC8BC, p.x, p.y / 2, p.z)); }
+{ const ks = SAMPLES.filter(k => k > 21.15 && k < 26.15); scene.add(ribbon(ks.map(k => at(k).p), 1.25, -.06, 0xB9B1A4, ks.map(k => elev(k)))); }
 
 // ---------- 地標 ----------
 const LMK = [];
 const L = (la, lo) => P([la, lo]);
-function addLM(group, la, lo, rad) { const p = L(la, lo); group.position.copy(p); scene.add(group); LMK.push([p, rad]); return group; }
+function addLM(group, la, lo, rad) { const p = L(la, lo); group.position.copy(p); group.rotation.y = GRID_ROT; scene.add(group); LMK.push([p, rad]); return group; }
+const glass = new THREE.MeshPhongMaterial({ color: 0x8FB3BE, shininess: 90, specular: 0x99bbcc });
 { // 台北101
   const g = new THREE.Group(); let y = 0;
-  g.add(mesh(new THREE.BoxGeometry(1.5, .9, 1.5), 0xBFD8DC, 0, .45, 0)); y = .9;
-  for (let i = 0; i < 8; i++) { const w = 1.15 - i * .015; const m = mesh(new THREE.CylinderGeometry(w * .62, w * .5, .95, 4), i % 2 ? 0xA9CBD2 : 0xB9D6DB, 0, y + .47, 0); m.rotation.y = Math.PI / 4; g.add(m); y += .95; }
-  g.add(mesh(new THREE.BoxGeometry(.5, .6, .5), 0xA9CBD2, 0, y + .3, 0)); g.add(mesh(new THREE.CylinderGeometry(.04, .08, 1.4, 6), 0xffffff, 0, y + 1.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.6, 1, 1.6), glass, 0, .5, 0)); y = 1;
+  for (let i = 0; i < 8; i++) { const m = mesh(new THREE.CylinderGeometry(.74, .56, 1, 4), glass, 0, y + .5, 0); m.rotation.y = Math.PI / 4; g.add(m); g.add(mesh(new THREE.BoxGeometry(1.08, .05, 1.08), 0x6E8F99, 0, y + .02, 0)); y += 1; }
+  g.add(mesh(new THREE.BoxGeometry(.55, .7, .55), glass, 0, y + .35, 0)); g.add(mesh(new THREE.CylinderGeometry(.04, .09, 1.6, 6), 0xEDEDED, 0, y + 1.5, 0));
   addLM(g, 25.0336, 121.5648, 1.6);
 }
 { // 市政府
-  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.2, 1.1, 1.6), 0xF4EFE6, 0, .55, 0)); g.add(mesh(new THREE.BoxGeometry(1, .5, 1.7), 0xE6DED0, 0, 1.3, 0));
-  addLM(g, 25.0381, 121.5622, 2);
+  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.2, 1.2, 1.7), 0xE7E1D5, 0, .6, 0)); g.add(mesh(new THREE.BoxGeometry(1.1, .5, 1.8), 0xD8D0C2, 0, 1.45, 0));
+  addLM(g, 25.0378, 121.5637, 2);
 }
 { // 中正紀念堂
-  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.2, .08, 3.2), 0xF7F3EB, 0, .04, 0, false));
-  g.add(mesh(new THREE.BoxGeometry(1.3, .5, 1.3), 0xFFFFFF, 0, .33, 0)); g.add(mesh(new THREE.BoxGeometry(1, .8, 1), 0xFFFFFF, 0, .9, 0));
-  const r1 = mesh(new THREE.ConeGeometry(.95, .55, 8), 0x2F6DB5, 0, 1.55, 0); g.add(r1); const r2 = mesh(new THREE.ConeGeometry(.62, .5, 8), 0x2F6DB5, 0, 2.0, 0); g.add(r2);
-  g.add(mesh(new THREE.SphereGeometry(.07, 8, 6), 0xE8B84A, 0, 2.3, 0));
+  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.4, .06, 3.4), 0xF3EFE7, 0, .04, 0, false));
+  g.add(mesh(new THREE.BoxGeometry(1.4, .5, 1.4), 0xFAFAF7, 0, .33, 0)); g.add(mesh(new THREE.BoxGeometry(1, .85, 1), 0xFAFAF7, 0, .95, 0));
+  const r1 = mesh(new THREE.ConeGeometry(.98, .55, 8), 0x2C63A8, 0, 1.6, 0); r1.rotation.y = Math.PI / 8; g.add(r1);
+  const r2 = mesh(new THREE.ConeGeometry(.64, .52, 8), 0x2C63A8, 0, 2.05, 0); r2.rotation.y = Math.PI / 8; g.add(r2);
+  g.add(mesh(new THREE.SphereGeometry(.07, 8, 6), 0xE2B24A, 0, 2.36, 0));
   addLM(g, 25.0346, 121.5216, 2);
 }
 { // 總統府
-  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3, .9, 1.2), 0xC9674C, 0, .45, 0)); g.add(mesh(new THREE.BoxGeometry(3.05, .08, 1.25), 0xF1E7DA, 0, .62, 0));
-  g.add(mesh(new THREE.BoxGeometry(.55, 2.2, .55), 0xC9674C, 0, 1.1, .1)); g.add(mesh(new THREE.ConeGeometry(.42, .5, 4), 0xF1E7DA, 0, 2.45, .1));
+  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3, .9, 1.2), 0xBF5F44, 0, .45, 0)); g.add(mesh(new THREE.BoxGeometry(3.05, .07, 1.25), 0xEFE5D6, 0, .3, 0));
+  g.add(mesh(new THREE.BoxGeometry(.55, 2.2, .55), 0xBF5F44, 0, 1.1, .1)); g.add(mesh(new THREE.ConeGeometry(.42, .5, 4), 0xEFE5D6, 0, 2.45, .1));
   addLM(g, 25.0401, 121.5117, 2);
 }
+{ // 景福門
+  const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(.7, .7, .05, 24), 0xBFD9A4, 0, .03, 0, false));
+  g.add(mesh(new THREE.BoxGeometry(.6, .35, .4), 0xD9C7A8, 0, .18, 0)); const rf = mesh(new THREE.CylinderGeometry(.01, .5, .25, 4), 0xC0463A, 0, .48, 0); rf.rotation.y = Math.PI / 4; rf.scale.set(1.3, 1, .9); g.add(rf);
+  addLM(g, 25.0397, 121.5190, 1);
+}
 { // 圓山大飯店
-  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(2.6, 1, 1), 0xC63B32, 0, .5, 0));
-  const roof = mesh(new THREE.CylinderGeometry(.01, 1, .6, 4, 1), 0xE6A93A, 0, 1.3, 0); roof.scale.set(1.9, 1, .75); roof.rotation.y = Math.PI / 4; g.add(roof);
-  g.add(mesh(new THREE.BoxGeometry(2.8, .1, 1.2), 0x3E8D5C, 0, 1.02, 0));
+  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(2.6, 1, 1), 0xC23A31, 0, .5, 0));
+  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.BoxGeometry(.08, .9, .02), 0xD8B24A, -1.1 + i * .44, .5, .51, false));
+  const roof = mesh(new THREE.CylinderGeometry(.01, 1, .6, 4, 1), 0xE3A635, 0, 1.3, 0); roof.scale.set(1.9, 1, .75); roof.rotation.y = Math.PI / 4; g.add(roof);
+  g.add(mesh(new THREE.BoxGeometry(2.8, .1, 1.2), 0x2F7A50, 0, 1.02, 0));
   addLM(g, 25.0794, 121.5262, 2);
 }
 let wheel;
 { // 美麗華
-  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(2.4, .9, 1.6), 0xF4EFE6, 0, .45, 0));
+  const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(2.4, .9, 1.6), 0xEDE8DF, 0, .45, 0));
   wheel = new THREE.Group(); wheel.position.set(.4, 2.3, 0);
-  wheel.add(mesh(new THREE.TorusGeometry(1.25, .07, 6, 28), RED));
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const s = mesh(new THREE.BoxGeometry(.03, 1.25, .03), 0xffffff, Math.cos(a) * .62, Math.sin(a) * .62, 0); s.rotation.z = a - Math.PI / 2; wheel.add(s); const cab = mesh(new THREE.BoxGeometry(.18, .16, .18), [0xF7D046, 0x6EC3E3, 0xffffff][i % 3], Math.cos(a) * 1.28, Math.sin(a) * 1.28, 0); wheel.add(cab); }
+  wheel.add(mesh(new THREE.TorusGeometry(1.25, .06, 6, 32), RED));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const s = mesh(new THREE.BoxGeometry(.025, 1.25, .025), 0xffffff, Math.cos(a) * .62, Math.sin(a) * .62, 0); s.rotation.z = a - Math.PI / 2; wheel.add(s); wheel.add(mesh(new THREE.BoxGeometry(.17, .15, .17), [0xF2C14E, 0x6EC3E3, 0xffffff][i % 3], Math.cos(a) * 1.28, Math.sin(a) * 1.28, 0)); }
   g.add(wheel); g.add(mesh(new THREE.BoxGeometry(.08, 1.4, .08), 0xffffff, .4, 1.4, .1));
   addLM(g, 25.0836, 121.5577, 2);
 }
@@ -155,69 +209,171 @@ let wheel;
   const g = new THREE.Group();
   const ring = new THREE.Shape(); ring.absellipse(0, 0, 2.3, 1.5, 0, Math.PI * 2); const hole = new THREE.Path(); hole.absellipse(0, 0, 1.8, 1.05, 0, Math.PI * 2); ring.holes.push(hole);
   const tg = new THREE.ExtrudeGeometry(ring, { depth: .06, bevelEnabled: false }); tg.rotateX(-Math.PI / 2);
-  const track = new THREE.Mesh(tg, mat(0xD9553C)); track.receiveShadow = true; g.add(track);
-  const f = new THREE.Mesh(new THREE.CircleGeometry(1, 32), mat(0x86C96A)); f.scale.set(1.8, 1.05, 1); f.rotation.x = -Math.PI / 2; f.position.y = .05; g.add(f);
-  const st = mesh(new THREE.BoxGeometry(3.6, .7, .5), 0xEDE6D8, 0, .35, -1.85); g.add(st); g.add(mesh(new THREE.BoxGeometry(3.6, .08, .7), 0xffffff, 0, .9, -1.85));
+  const track = new THREE.Mesh(tg, mat(0xC9503A)); track.receiveShadow = true; g.add(track);
+  const f = new THREE.Mesh(new THREE.CircleGeometry(1, 32), mat(0x7FBF63)); f.scale.set(1.8, 1.05, 1); f.rotation.x = -Math.PI / 2; f.position.y = .05; g.add(f);
+  g.add(mesh(new THREE.BoxGeometry(3.6, .7, .5), 0xE4DDCF, 0, .35, -1.85)); g.add(mesh(new THREE.BoxGeometry(3.6, .08, .75), 0xffffff, 0, .9, -1.85));
   addLM(g, 25.0489, 121.5517, 2.4);
 }
 { // 小巨蛋
-  const g = new THREE.Group(); const d = mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xF7F4EE); d.scale.set(1.3, .7, 1.1); g.add(d);
+  const g = new THREE.Group(); const d = mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0xF3F1EC); d.scale.set(1.3, .65, 1.1); g.add(d);
   addLM(g, 25.0517, 121.5497, 1.6);
 }
+const nearLM = (x, z) => LMK.some(([p, r]) => Math.hypot(p.x - x, p.z - z) < r + .5);
 
-// ---------- 城市方塊與樹 ----------
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const blocks = [], trees = [];
-const nearLM = (x, z) => LMK.some(([p, r]) => Math.hypot(p.x - x, p.z - z) < r + .4);
-for (let x = minX + 2.5; x < maxX - 2.5; x += 1.25) for (let z = minZ + 2.5; z < maxZ - 2.5; z += 1.25) {
-  const jx = x + (rnd() - .5) * .5, jz = z + (rnd() - .5) * .5;
-  const dr = minDist(jx, jz, ROUTE2), dv = minDist(jx, jz, RVS);
-  if (dv < 2.9) { if (dv > 1.5 && rnd() < .35) trees.push([jx, jz, .8 + rnd() * .5]); continue; }
-  if (dr < 1.25 || nearLM(jx, jz)) { if (dr > .9 && rnd() < .25) trees.push([jx, jz, .9]); continue; }
-  if (rnd() < .22) { trees.push([jx, jz, .9 + rnd() * .5]); continue; }
-  const far = Math.min(1, (dr - 1.25) / 6);
-  if (rnd() < .3 + far * .25) blocks.push([jx, jz, .45 + rnd() * .35, .45 + rnd() * .35, .3 + rnd() ** 2.2 * (.6 + far * 1.3)]);
+// ---------- 台北公寓（磁磚、窗戶、騎樓、頂樓加蓋、水塔、招牌） ----------
+function facadeMat(shiny) {
+  const m = shiny ? new THREE.MeshPhongMaterial({ shininess: 70, specular: 0x6688aa }) : new THREE.MeshLambertMaterial();
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vec4 w4 = modelMatrix * instanceMatrix * vec4(transformed,1.0); vWP = w4.xyz; vWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+ if (abs(vWN.y) < 0.5) {
+   vec2 t = normalize(vec2(-vWN.z, vWN.x));
+   float u = dot(vWP.xz, t), v = vWP.y;
+   float fl = fract(v * ${shiny ? '14.0' : '9.0'}), co = fract(u * ${shiny ? '12.0' : '6.5'});
+   float win = step(0.2, fl) * step(fl, ${shiny ? '0.9' : '0.62'}) * step(0.18, co) * step(co, ${shiny ? '0.92' : '0.78'});
+   float base = 1.0 - step(0.13, v);
+   vec3 gl = mix(vec3(0.36, 0.45, 0.5), vec3(0.72, 0.8, 0.84), smoothstep(0.0, 1.0, fl));
+   diffuseColor.rgb = mix(diffuseColor.rgb, gl, win * ${shiny ? '0.5' : '0.62'} * (1.0 - base));
+   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45, base);
+   diffuseColor.rgb *= 0.97 + 0.03 * step(0.5, fract(v * 40.0));
+ }`);
+  };
+  return m;
 }
-// 林蔭大道
-for (const [a, b] of [[.6, 5.2], [10.6, 14.4], [15.2, 17.6]]) for (let k = a; k < b; k += .18) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) trees.push([p.x + n.x * .82 * s, p.z + n.z * .82 * s, 1]); }
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const blocks = [], trees = [], tanks = [], sheds = [], signs = [];
+const TILES = [0xDCCDB4, 0xCFC0A9, 0xE4D9C6, 0xC6C8C4, 0xD8C5B8, 0xEDE8DE, 0xBDB3A4, 0xE1D3BF];
+const TOWER = [0x9DB5BF, 0xB4C3C8, 0x8EA7B3, 0xC9D0D2];
+const C101 = L(25.0336, 121.5648);
+// 每個街廓內排 3x3 棟
+for (let la = LAT0 + DLA / 2; la < LAT1; la += DLA) for (let lo = LON0 + DLO / 2; lo < LON1; lo += DLO) {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const c = P([la + a * DLA * .27, lo + b * DLO * .27]); const x = c.x, z = c.z;
+    if (!inIsland(x, z, 2.2)) continue;
+    const dr = minDist(x, z, ROUTE2), dv = minDist(x, z, RVS);
+    if (dv < 3) { if (dv > 1.6 && rnd() < .5) trees.push([x + (rnd() - .5) * .4, z + (rnd() - .5) * .4, .8 + rnd() * .4]); continue; }
+    if (inPark(x, z)) { for (let j = 0; j < 3; j++) trees.push([x + (rnd() - .5) * .9, z + (rnd() - .5) * .9, .9 + rnd() * .5]); continue; }
+    if (dr < 1.0 || nearLM(x, z)) { if (dr > .8 && rnd() < .3) trees.push([x, z, .9]); continue; }
+    if (rnd() < .1) { trees.push([x, z, 1]); continue; }
+    const d101 = Math.hypot(x - C101.x, z - C101.z), xinyi = d101 < 11;
+    const w = .62 + rnd() * .22, d = .62 + rnd() * .22;
+    const far = Math.min(1, (dr - 1) / 5);
+    const h = xinyi && rnd() < .45 ? 1.4 + rnd() * 2.6 : .45 + rnd() ** 1.8 * (.7 + far * .9);
+    const tower = xinyi && h > 1.4;
+    blocks.push({ x, z, w, d, h, tower, c: tower ? TOWER[blocks.length % 4] : TILES[(blocks.length * 7) % TILES.length] });
+    if (!tower) {
+      if (rnd() < .55) tanks.push([x + (rnd() - .5) * w * .5, h, z + (rnd() - .5) * d * .5]);
+      if (rnd() < .4) sheds.push([x + (rnd() - .5) * w * .2, h, z + (rnd() - .5) * d * .2, w * (.45 + rnd() * .3), d * (.45 + rnd() * .3), rnd() < .5 ? 0x8DA2B4 : 0xB9B2A3]);
+      if (dr < 2.4 && rnd() < .7) signs.push([x, z, w, d, h]);
+    }
+  }
+}
+// 林蔭大道（仁愛路、中山北路、北安路）
+for (const [a, b] of [[.6, 5.2], [10.6, 14.4], [15.2, 17.6]]) for (let k = a; k < b; k += .16) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) trees.push([p.x + n.x * .78 * s, p.z + n.z * .78 * s, 1.05]); }
+const O = new THREE.Object3D(), CC = new THREE.Color();
 {
-  const pal = [0xFFFFFF, 0xF6EFE2, 0xEFE3CF, 0xE3EDF1, 0xF4DED3, 0xFBF3D9, 0xE9E4F1];
-  const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial(), blocks.length);
-  const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial(), blocks.length);
-  const o = new THREE.Object3D(), c = new THREE.Color();
-  blocks.forEach(([x, z, w, d, h], i) => {
-    o.position.set(x, 0, z); o.rotation.y = 0; o.scale.set(w, h, d); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); bm.setColorAt(i, c.setHex(pal[i % pal.length]));
-    o.position.set(x, h, z); o.scale.set(w * .7, .07, d * .7); o.updateMatrix(); rm.setMatrixAt(i, o.matrix); rm.setColorAt(i, c.setHex(i % 4 ? 0xE2DACB : [0xE8452C, 0x6EC3E3, 0xF2C14E][i % 3]));
+  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+  for (const tw of [false, true]) {
+    const list = blocks.filter(b => b.tower === tw); const im = new THREE.InstancedMesh(geo, facadeMat(tw), list.length);
+    list.forEach((b, i) => { O.position.set(b.x, 0, b.z); O.rotation.set(0, GRID_ROT, 0); O.scale.set(b.w, b.h, b.d); O.updateMatrix(); im.setMatrixAt(i, O.matrix); im.setColorAt(i, CC.setHex(b.c)); });
+    im.castShadow = im.receiveShadow = true; scene.add(im);
+  }
+  // 女兒牆
+  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), mat(0xE9E4DA), blocks.length);
+  blocks.forEach((b, i) => { O.position.set(b.x, b.h, b.z); O.rotation.set(0, GRID_ROT, 0); O.scale.set(b.w * 1.02, .04, b.d * 1.02); O.updateMatrix(); pm.setMatrixAt(i, O.matrix); });
+  pm.castShadow = true; scene.add(pm);
+  // 水塔
+  const tk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .07, .14, 10).translate(0, .14, 0), new THREE.MeshPhongMaterial({ color: 0xD4D8DB, shininess: 70 }), tanks.length);
+  tanks.forEach(([x, y, z], i) => { O.position.set(x, y, z); O.rotation.set(0, 0, 0); O.scale.set(1, 1, 1); O.updateMatrix(); tk.setMatrixAt(i, O.matrix); }); tk.castShadow = true; scene.add(tk);
+  // 頂樓加蓋鐵皮屋
+  const sh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial(), sheds.length);
+  sheds.forEach(([x, y, z, w, d, c], i) => { O.position.set(x, y, z); O.rotation.set(0, GRID_ROT, 0); O.scale.set(w, .15, d); O.updateMatrix(); sh.setMatrixAt(i, O.matrix); sh.setColorAt(i, CC.setHex(c)); }); sh.castShadow = true; scene.add(sh);
+  // 直立招牌
+  const SC = [0xE8452C, 0xF2C14E, 0x2C63A8, 0xFFFFFF, 0x2F7A50, 0xF08FA8];
+  const sg = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), signs.length * 2);
+  let n = 0;
+  signs.forEach(([x, z, w, d, h]) => {
+    const near = ROUTE2.reduce((m, p) => { const dd = (p.x - x) ** 2 + (p.z - z) ** 2; return dd < m[0] ? [dd, p] : m; }, [1e9, null])[1];
+    const v = new THREE.Vector3(near.x - x, 0, near.z - z).normalize();
+    for (let j = 0; j < 2; j++) { const off = (j - .5) * w * .5; const side = new THREE.Vector3(-v.z, 0, v.x);
+      O.position.set(x + v.x * (Math.min(w, d) / 2 + .05) + side.x * off, .2 + Math.min(h - .25, .35) * .5 + .05, z + v.z * (Math.min(w, d) / 2 + .05) + side.z * off);
+      O.rotation.set(0, Math.atan2(v.x, v.z), 0); O.scale.set(.03, Math.min(h - .15, .38), .13); O.updateMatrix(); sg.setMatrixAt(n, O.matrix); sg.setColorAt(n, CC.setHex(SC[(n * 5) % SC.length])); n++; }
   });
-  bm.castShadow = bm.receiveShadow = true; rm.receiveShadow = true; scene.add(bm, rm);
-  const tg = new THREE.IcosahedronGeometry(.34, 0).translate(0, .62, 0), kg = new THREE.CylinderGeometry(.05, .06, .36, 5).translate(0, .18, 0);
+  sg.count = n; sg.castShadow = true; scene.add(sg);
+  // 樹
+  const tg = new THREE.IcosahedronGeometry(.33, 1).translate(0, .62, 0), kg = new THREE.CylinderGeometry(.045, .06, .4, 6).translate(0, .2, 0);
   const tm = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ flatShading: true }), trees.length);
-  const km_ = new THREE.InstancedMesh(kg, mat(0x9C7A55), trees.length);
-  const tp = [0x8CC77A, 0x9FD18A, 0x7DBB6E, 0xA9D68F];
-  trees.forEach(([x, z, s], i) => { o.position.set(x, 0, z); o.rotation.y = rnd() * 3; o.scale.setScalar(s); o.updateMatrix(); tm.setMatrixAt(i, o.matrix); km_.setMatrixAt(i, o.matrix); tm.setColorAt(i, c.setHex(tp[i % 4])); });
+  const km_ = new THREE.InstancedMesh(kg, mat(0x8A6A4B), trees.length);
+  const tp = [0x7FB86C, 0x93C67C, 0x6FA95F, 0xA1CF87, 0x86BB6A];
+  trees.forEach(([x, z, s], i) => { O.position.set(x, 0, z); O.rotation.set(0, rnd() * 3, 0); O.scale.set(s, s * (.9 + rnd() * .3), s); O.updateMatrix(); tm.setMatrixAt(i, O.matrix); km_.setMatrixAt(i, O.matrix); tm.setColorAt(i, CC.setHex(tp[i % 5])); });
   tm.castShadow = true; km_.castShadow = true; scene.add(tm, km_);
 }
 
-// ---------- 小人 ----------
-const SHIRTS = [0xE8452C, 0x2F6DB5, 0xF2C14E, 0xFFFFFF, 0x3E8D5C, 0xF08FA8, 0x222222, 0x6EC3E3];
-function people(n) {
-  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.075, .13, 3, 8).translate(0, .17, 0), new THREE.MeshLambertMaterial(), n);
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(.075, 10, 8).translate(0, .37, 0), mat(0x5A3A26), n);
-  body.castShadow = head.castShadow = true; scene.add(body, head); return { body, head };
+// ---------- 公里牌、拱門、補給站 ----------
+function textTex(lines, w = 256, h = 128, bg = '#fff', fg = '#1c1a17', big = 76) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
+  cx.fillStyle = bg; cx.fillRect(0, 0, w, h); cx.fillStyle = fg; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.font = `800 ${big}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`; cx.fillText(lines, w / 2, h / 2 + 4);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-// 路上的跑者
-const CROWD = 170, crowd = people(CROWD), cr = [];
-for (let i = 0; i < CROWD; i++) { cr.push({ km: rnd() * FULL, v: .006 + rnd() * .006, lat: (rnd() - .5) * .5, ph: rnd() * 6 }); crowd.body.setColorAt(i, new THREE.Color(SHIRTS[i % SHIRTS.length])); }
+for (let k = 1; k < FULL; k++) {
+  const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x);
+  const g = new THREE.Group(); g.position.copy(p).addScaledVector(n, .6); g.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI;
+  g.add(mesh(new THREE.CylinderGeometry(.015, .015, .42, 6), 0x777777, 0, .21, 0));
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(.26, .13), new THREE.MeshBasicMaterial({ map: textTex(`${k}K`, 256, 128, '#E8452C', '#fff'), side: THREE.DoubleSide })); b.position.y = .46; g.add(b);
+  scene.add(g);
+}
+function arch(km, label) {
+  const { p, dir } = at(km); const g = new THREE.Group(); g.position.copy(p); g.rotation.y = Math.atan2(dir.x, dir.z);
+  const tg = new THREE.TorusGeometry(.62, .09, 10, 24, Math.PI); g.add(mesh(tg, RED, 0, .02, 0));
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(.9, .2), new THREE.MeshBasicMaterial({ map: textTex(label, 512, 112, '#ffffff', '#E8452C', 70), side: THREE.DoubleSide }));
+  plate.position.set(0, .66, 0); g.add(plate); scene.add(g);
+}
+arch(.04, 'START'); arch(FULL - .03, 'FINISH');
+const SUP = [];
+const VOL = [];
+for (let k = 2.5; k < FULL; k += 2.5) {
+  if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const s = Math.round(k / 2.5) % 2 ? 1 : -1;
+  const t = mesh(new THREE.BoxGeometry(.9, .2, .26), 0x2C63A8, p.x + n.x * .7 * s, .1, p.z + n.z * .7 * s); t.rotation.y = Math.atan2(dir.x, dir.z); scene.add(t);
+  t.add(mesh(new THREE.BoxGeometry(.92, .03, .28), 0xffffff, 0, .115, 0)); for (let j = -3; j <= 3; j++) t.add(mesh(new THREE.CylinderGeometry(.028, .022, .07, 8), j % 2 ? 0xF2C14E : 0xffffff, j * .12, .165, 0, false));
+  for (let j = -1; j <= 1; j += 2) VOL.push({ x: p.x + n.x * .86 * s + dir.x * j * .25, z: p.z + n.z * .86 * s + dir.z * j * .25, face: Math.atan2(-n.x * s, -n.z * s), ph: rnd() * 6, c: 0x2C63A8 });
+  SUP.push(k);
+}
+
+// ---------- 小人 ----------
+const SHIRTS = [0xE8452C, 0x2C63A8, 0xF2C14E, 0xFFFFFF, 0x2F7A50, 0xF08FA8, 0x2A2A2A, 0x6EC3E3, 0xF39C4A];
+const SKIN = [0xF2C9A5, 0xE6B58E, 0xD9A27A];
+function people(n, withArms) {
+  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.072, .12, 3, 8).translate(0, .2, 0), new THREE.MeshLambertMaterial(), n);
+  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, .12, .06).translate(0, .06, 0), mat(0x2E2E33), n);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 12, 8).translate(0, .39, 0), new THREE.MeshLambertMaterial(), n);
+  const hair = new THREE.InstancedMesh(new THREE.SphereGeometry(.073, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, .40, -.006), mat(0x2B1D15), n);
+  const arms = withArms ? new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .035, .035), new THREE.MeshLambertMaterial(), n) : null;
+  for (let i = 0; i < n; i++) { body.setColorAt(i, CC.setHex(SHIRTS[(i * 7) % SHIRTS.length])); head.setColorAt(i, CC.setHex(SKIN[i % 3])); if (arms) arms.setColorAt(i, CC.setHex(SKIN[i % 3])); }
+  const all = [body, legs, head, hair].concat(arms ? [arms] : []); all.forEach(m => { m.castShadow = true; scene.add(m); });
+  return { all, arms };
+}
+function place(inst, i, x, y, z, ry, armUp = 0) {
+  O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.set(1, 1, 1); O.updateMatrix();
+  for (let j = 0; j < 4; j++) inst.all[j].setMatrixAt(i, O.matrix);
+  if (inst.arms) { O.position.y = y + .3 + armUp * .16; O.scale.set(1, 1, 1); O.updateMatrix(); inst.arms.setMatrixAt(i, O.matrix); }
+}
+const flush = inst => inst.all.forEach(m => m.instanceMatrix.needsUpdate = true);
+// 路上的跑者（全程散佈）
+const CROWD = coarse ? 160 : 240, crowd = people(CROWD), cr = [];
+for (let i = 0; i < CROWD; i++) cr.push({ km: rnd() * FULL, v: .006 + rnd() * .006, lat: (rnd() - .5) * .7, ph: rnd() * 6 });
 // 路邊加油的人
 const FANS = [];
-for (let k = .3; k < FULL; k += .32) { if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .75) for (let j = 0; j < 2; j++) FANS.push({ x: p.x + n.x * (.62 + j * .14) * s, z: p.z + n.z * (.62 + j * .14) * s + (rnd() - .5) * .1, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
-const fans = people(FANS.length); FANS.forEach((f, i) => fans.body.setColorAt(i, new THREE.Color(SHIRTS[(i * 3) % SHIRTS.length])));
-// 補給站（示意）
-const SUP = [];
-for (let k = 2.5; k < FULL; k += 2.5) { if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const s = Math.round(k / 2.5) % 2 ? 1 : -1;
-  const t = mesh(new THREE.BoxGeometry(.9, .22, .28), 0x2F6DB5, p.x + n.x * .66 * s, .11, p.z + n.z * .66 * s); t.rotation.y = Math.atan2(dir.x, dir.z); scene.add(t);
-  const tt = mesh(new THREE.BoxGeometry(.92, .03, .3), 0xffffff, 0, .125, 0); t.add(tt); for (let j = -3; j <= 3; j++) t.add(mesh(new THREE.CylinderGeometry(.03, .025, .07, 6), 0xffffff, j * .12, .17, 0, false));
-  SUP.push(k); }
+for (let k = .25; k < FULL; k += .28) { if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .7) for (let j = 0; j < 2; j++) FANS.push({ x: p.x + n.x * (.66 + j * .13) * s + dir.x * (rnd() - .5) * .2, z: p.z + n.z * (.66 + j * .13) * s + dir.z * (rnd() - .5) * .2, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
+const ALLF = FANS.concat(VOL);
+const fans = people(ALLF.length, true);
+VOL.forEach((v, j) => fans.all[0].setColorAt(FANS.length + j, CC.setHex(0x2C63A8)));
+// 跑步模式時，跑在你身邊的一群人
+const PACK = 26, pack = people(PACK), pk = [];
+for (let i = 0; i < PACK; i++) pk.push({ dk: 0, lat: 0, v: 0, ph: rnd() * 6 });
+pack.all.forEach(m => m.visible = false);
 
 // ---------- 標籤 ----------
 function pill(no, name, on) {
@@ -225,7 +381,7 @@ function pill(no, name, on) {
   const font = `700 ${18 * s}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`, nf = `800 ${16 * s}px ui-monospace,Menlo,monospace`;
   cx.font = font; const tw = cx.measureText(name).width; cx.font = nf; const nw = cx.measureText(no).width;
   const w = Math.ceil(nw + tw + 44 * s); cv.width = w + 8 * s; cv.height = h + 10 * s;
-  cx.shadowColor = 'rgba(0,0,0,.18)'; cx.shadowBlur = 6 * s; cx.shadowOffsetY = 2 * s;
+  cx.shadowColor = 'rgba(0,0,0,.2)'; cx.shadowBlur = 6 * s; cx.shadowOffsetY = 2 * s;
   cx.fillStyle = on ? '#E8452C' : '#fff'; cx.beginPath(); cx.roundRect(4 * s, 3 * s, w, h, h / 2); cx.fill(); cx.shadowColor = 'transparent';
   cx.textBaseline = 'middle'; cx.font = nf; cx.fillStyle = on ? '#fff' : '#E8452C'; cx.fillText(no, 20 * s, 3 * s + h / 2 + s);
   cx.font = font; cx.fillStyle = on ? '#fff' : '#1c1a17'; cx.fillText(name, 20 * s + nw + 10 * s, 3 * s + h / 2 + s);
@@ -236,28 +392,26 @@ const sticks = [];
 const pins = C.PINS.map((p, i) => {
   const no = String(i + 1).padStart(2, '0');
   const a = pill(no, p[1], false), b = pill(no, p[1], true);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a.tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a.tex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
   sp.center.set(.5, 0); sp.renderOrder = 10; sp.userData = { i, a, b };
-  const { p: q } = at(p[0]); sp.position.set(q.x, q.y + 1.15, q.z);
-  const stick = mesh(new THREE.CylinderGeometry(.025, .025, 1.1, 5), 0xffffff, q.x, q.y + .55, q.z, false); scene.add(stick); sticks.push(stick);
+  const { p: q } = at(p[0]); sp.position.set(q.x, q.y + 1.25, q.z);
+  const stick = mesh(new THREE.CylinderGeometry(.02, .02, 1.2, 5), 0xffffff, q.x, q.y + .6, q.z, false); scene.add(stick); sticks.push(stick);
   scene.add(sp); return sp;
 });
 function pinScale() { const h = box.clientHeight || 600; const k = 34 / h * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); pins.forEach(s => { const r = (s.userData.on ? s.userData.b : s.userData.a).ratio; s.scale.set(k * r, k, 1); }); }
-let selPin = -1;
-function markPin(i) { pins.forEach(s => { s.userData.on = s.userData.i === i; s.material.map = s.userData.on ? s.userData.b.tex : s.userData.a.tex; s.material.needsUpdate = true; s.renderOrder = s.userData.on ? 12 : 10; }); selPin = i; pinScale(); }
+function markPin(i) { pins.forEach(s => { s.userData.on = s.userData.i === i; s.material.map = s.userData.on ? s.userData.b.tex : s.userData.a.tex; s.material.needsUpdate = true; s.renderOrder = s.userData.on ? 12 : 10; }); pinScale(); }
 
-// 「你在這」標記
 const me = new THREE.Group();
-{ const c = mesh(new THREE.ConeGeometry(.22, .45, 12), RED, 0, .55, 0); c.rotation.x = Math.PI; me.add(c); me.add(mesh(new THREE.SphereGeometry(.2, 14, 10), RED, 0, .85, 0)); me.add(mesh(new THREE.SphereGeometry(.09, 10, 8), 0xffffff, 0, .87, .14, false)); }
+{ const c = mesh(new THREE.ConeGeometry(.22, .45, 12), RED, 0, .55, 0); c.rotation.x = Math.PI; me.add(c); me.add(mesh(new THREE.SphereGeometry(.2, 16, 12), RED, 0, .85, 0)); me.add(mesh(new THREE.SphereGeometry(.09, 10, 8), 0xffffff, 0, .87, .14, false)); }
 scene.add(me); let meKm = 0;
 
 // ---------- 鏡頭 ----------
 let fly = null;
+const VIEW = new THREE.Vector3(-.5, 1.05, 1.1);
 function flyTo(target, dist, dur = .9, dirv) { const off = (dirv || camera.position.clone().sub(controls.target)).clone().normalize().multiplyScalar(dist); fly = { t: 0, dur, p0: camera.position.clone(), t0: controls.target.clone(), p1: target.clone().add(off), t1: target.clone() }; }
-{ const s = at(0).p; controls.target.copy(s); camera.position.copy(s).add(new THREE.Vector3(-14, 26, 30)); }
+{ const s = at(0).p; controls.target.copy(s); camera.position.copy(s).add(VIEW.clone().normalize().multiplyScalar(30)); }
 function overview() { const c = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2 - 4); const asp = camera.aspect || 1.4; flyTo(c, Math.max(120, 175 / Math.min(asp, 1.6)), 1.1, new THREE.Vector3(-.3, 1, .9)); }
 
-// ---------- 點選 ----------
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let down = null;
 renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
@@ -271,92 +425,118 @@ const ui = document.createElement('div'); ui.className = 'c3ui';
 ui.innerHTML = `<div class="c3tools"><button type="button" data-a="all">↗ 全景</button><button type="button" data-a="here">◎ 起點</button></div>
 <div class="c3hint">拖曳移動 · 雙指或滾輪縮放 · 點標籤看說明</div>
 <div class="c3run" hidden>
- <div class="c3hud"><span class="c3km">0.0<small>K</small></span><span class="c3next"></span><span class="c3msg"></span></div>
- <button type="button" class="c3x" data-a="exit">← 回到地圖</button>
+ <div class="c3hud"><span class="c3km">0.0<small>K</small></span><span class="c3pace"></span><span class="c3next"></span><span class="c3msg"></span></div>
+ <div class="c3tr"><button type="button" data-a="cam">視角：背後</button><button type="button" data-a="exit">← 回到地圖</button></div>
  <div class="c3pad"><button type="button" data-a="l" aria-label="往左">←</button><button type="button" class="c3go" data-a="go">按住跑</button><button type="button" data-a="r" aria-label="往右">→</button></div>
- <div class="c3keys">桌機：按住空白鍵或 ↑ 跑，← → 換位置</div>
+ <div class="c3keys">桌機：按住空白鍵或 ↑ 跑，← → 換位置，V 切換視角</div>
 </div>`;
 box.appendChild(ui);
-ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') { const s = at(0).p; flyTo(s, 30); } if (a === 'exit') stopRun(); });
+ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); });
 
 // ---------- 進去跑一下 ----------
-const RUN = { on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false };
+const RUN = { on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false, cam: 'third' };
 function makeRunner() {
-  const g = new THREE.Group();
-  const shirt = mesh(new THREE.CapsuleGeometry(.08, .12, 4, 10), RED, 0, .34, 0); g.add(shirt);
-  const bib = mesh(new THREE.PlaneGeometry(.1, .07), 0xffffff, 0, .36, .081, false); g.add(bib);
-  g.add(mesh(new THREE.SphereGeometry(.085, 14, 10), 0xF2C9A5, 0, .53, 0));
-  const hair = mesh(new THREE.SphereGeometry(.09, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0x2a1c14, 0, .545, -.01); g.add(hair);
-  g.add(mesh(new THREE.BoxGeometry(.19, .025, .05), 0xffffff, 0, .59, .0));
-  const leg = () => { const p = new THREE.Group(); p.position.y = .24; const l = mesh(new THREE.BoxGeometry(.055, .2, .06), 0x222222, 0, -.1, 0); p.add(l); p.add(mesh(new THREE.BoxGeometry(.07, .04, .11), 0xffffff, 0, -.2, .02)); return p; };
-  const arm = () => { const p = new THREE.Group(); p.position.y = .41; p.add(mesh(new THREE.BoxGeometry(.04, .15, .04), 0xF2C9A5, 0, -.07, 0)); return p; };
-  const L1 = leg(), L2 = leg(), A1 = arm(), A2 = arm(); L1.position.x = -.045; L2.position.x = .045; A1.position.x = -.11; A2.position.x = .11; g.add(L1, L2, A1, A2);
-  g.userData = { L1, L2, A1, A2 }; g.scale.setScalar(1.25); return g;
+  const g = new THREE.Group(); const torso = new THREE.Group(); torso.position.y = .25; g.add(torso);
+  torso.add(mesh(new THREE.CapsuleGeometry(.08, .12, 4, 12), RED, 0, .1, 0));
+  const bib = new THREE.Mesh(new THREE.PlaneGeometry(.1, .075), new THREE.MeshBasicMaterial({ map: textTex('ZERO', 128, 96, '#ffffff', '#111', 34) })); bib.position.set(0, .11, .082); torso.add(bib);
+  const headG = new THREE.Group(); headG.position.y = .28; torso.add(headG);
+  headG.add(mesh(new THREE.SphereGeometry(.085, 16, 12), 0xF2C9A5));
+  headG.add(mesh(new THREE.SphereGeometry(.09, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x2B1D15, 0, .015, -.01));
+  headG.add(mesh(new THREE.BoxGeometry(.185, .025, .05), 0xffffff, 0, .05, .0));
+  const leg = x => { const p = new THREE.Group(); p.position.set(x, .25, 0); const th = mesh(new THREE.BoxGeometry(.055, .12, .06), 0x26262B, 0, -.06, 0); p.add(th); const kn = new THREE.Group(); kn.position.y = -.12; p.add(kn); kn.add(mesh(new THREE.BoxGeometry(.045, .11, .05), 0xF2C9A5, 0, -.055, 0)); kn.add(mesh(new THREE.BoxGeometry(.065, .04, .11), 0xffffff, 0, -.11, .02)); p.userData.knee = kn; return p; };
+  const arm = x => { const p = new THREE.Group(); p.position.set(x, .16, 0); p.add(mesh(new THREE.BoxGeometry(.04, .14, .04), 0xF2C9A5, 0, -.07, 0)); torso.add(p); return p; };
+  const L1 = leg(-.045), L2 = leg(.045); g.add(L1, L2); const A1 = arm(-.105), A2 = arm(.105);
+  g.userData = { L1, L2, A1, A2, torso, headG }; g.scale.setScalar(1.25); return g;
 }
 const runner = makeRunner(); runner.visible = false; scene.add(runner);
-const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg');
+const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg'), paceEl = ui.querySelector('.c3pace'), camBtn = ui.querySelector('[data-a=cam]');
 let msgT = 0; const say = (t, s = 2.2) => { msgEl.textContent = t; msgEl.classList.add('on'); msgT = s; };
+function toggleCam() { RUN.cam = RUN.cam === 'third' ? 'first' : 'third'; camBtn.textContent = RUN.cam === 'third' ? '視角：背後' : '視角：第一人稱'; runner.visible = RUN.cam === 'third'; }
 function startRun(i) {
-  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i;
-  runner.visible = true; me.visible = false; pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false); controls.enabled = false; runUI.hidden = false; ui.classList.add('running');
-  box.classList.add('running'); host.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  say(`從 ${C.PINS[i][1]} 出發`); box.focus?.();
+  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0;
+  runner.visible = RUN.cam === 'third'; me.visible = false; controls.enabled = false; runUI.hidden = false; ui.classList.add('running');
+  pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false);
+  pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); pack.all.forEach(m => m.visible = true);
+  camera.fov = 50; camera.updateProjectionMatrix();
+  host.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  say(`從 ${C.PINS[i][1]} 出發`);
 }
-function stopRun() { RUN.on = false; runner.visible = false; me.visible = true; pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); controls.enabled = true; runUI.hidden = true; ui.classList.remove('running'); box.classList.remove('running'); const { p } = at(RUN.km); flyTo(p, 26, .9, new THREE.Vector3(-.5, 1, 1.1)); }
+function stopRun() {
+  RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
+  pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); pack.all.forEach(m => m.visible = false);
+  camera.fov = 32; camera.updateProjectionMatrix(); pinScale();
+  flyTo(at(RUN.km).p, 26, .9, VIEW);
+}
 const hold = v => { RUN.hold = v; ui.querySelector('.c3go').classList.toggle('on', v); };
 const go = ui.querySelector('.c3go');
 go.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); go.setPointerCapture(e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => go.addEventListener(t, () => hold(false)));
-ui.querySelector('[data-a=l]').addEventListener('pointerdown', () => RUN.latT = Math.max(-.22, RUN.latT - .22));
-ui.querySelector('[data-a=r]').addEventListener('pointerdown', () => RUN.latT = Math.min(.22, RUN.latT + .22));
-addEventListener('keydown', e => { if (!RUN.on) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); RUN.latT = Math.max(-.22, RUN.latT - .22); } if (e.code === 'ArrowRight') { e.preventDefault(); RUN.latT = Math.min(.22, RUN.latT + .22); } if (e.code === 'Escape') stopRun(); });
+const nudge = d => RUN.latT = THREE.MathUtils.clamp(RUN.latT + d, -.3, .3);
+ui.querySelector('[data-a=l]').addEventListener('pointerdown', () => nudge(-.15));
+ui.querySelector('[data-a=r]').addEventListener('pointerdown', () => nudge(.15));
+addEventListener('keydown', e => { if (!RUN.on) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); nudge(-.15); } if (e.code === 'ArrowRight') { e.preventDefault(); nudge(.15); } if (e.code === 'KeyV') toggleCam(); if (e.code === 'Escape') stopRun(); });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold(false); });
 
 // ---------- 迴圈 ----------
-const o = new THREE.Object3D(); const clock = new THREE.Clock();
-function place(inst, i, x, y, z, ry, sy = 1) { o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.set(1, sy, 1); o.updateMatrix(); inst.body.setMatrixAt(i, o.matrix); inst.head.setMatrixAt(i, o.matrix); }
+const clock = new THREE.Clock();
 function resize() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pinScale(); }
 new ResizeObserver(resize).observe(box); resize();
 let tAll = 0;
+const fmtPace = s => `${Math.floor(s / 60)}'${String(Math.round(s % 60)).padStart(2, '0')}"`;
 function loop() {
   requestAnimationFrame(loop);
   if (!box.offsetParent) return;
   const dt = Math.min(clock.getDelta(), .05); tAll += dt;
-  // 跑者群
-  cr.forEach((r, i) => { r.km = (r.km + r.v * dt * 8) % FULL; const { p, dir } = at(r.km); const n = new THREE.Vector3(-dir.z, 0, dir.x); place(crowd, i, p.x + n.x * r.lat, p.y + .05 + Math.abs(Math.sin(tAll * 9 + r.ph)) * .03, p.z + n.z * r.lat, Math.atan2(dir.x, dir.z)); });
-  crowd.body.instanceMatrix.needsUpdate = crowd.head.instanceMatrix.needsUpdate = true;
-  FANS.forEach((f, i) => place(fans, i, f.x, Math.max(0, Math.sin(tAll * 5 + f.ph)) * .08, f.z, f.face, 1));
-  fans.body.instanceMatrix.needsUpdate = fans.head.instanceMatrix.needsUpdate = true;
-  wheel.rotation.z += dt * .15;
+  cr.forEach((r, i) => { r.km = (r.km + r.v * dt * 8) % FULL; const { p, dir } = at(r.km); place(crowd, i, p.x - dir.z * r.lat, p.y + .05 + Math.abs(Math.sin(tAll * 9 + r.ph)) * .025, p.z + dir.x * r.lat, Math.atan2(dir.x, dir.z)); });
+  flush(crowd);
+  ALLF.forEach((f, i) => { const j = Math.max(0, Math.sin(tAll * 5 + f.ph)); place(fans, i, f.x, j * .06, f.z, f.face, i < FANS.length ? j : 0); }); flush(fans);
+  wheel.rotation.z += dt * .12;
   me.position.copy(at(meKm).p); me.position.y += Math.sin(tAll * 3) * .08 + .05; me.rotation.y += dt;
   if (fly) { fly.t += dt / fly.dur; const e = 1 - Math.pow(1 - Math.min(1, fly.t), 3); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.t >= 1) fly = null; }
   if (RUN.on) {
-    const vmax = .16; RUN.v += ((RUN.hold && !RUN.finished ? vmax : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 1.6 : 3));
-    RUN.km = Math.min(FULL, RUN.km + RUN.v * dt); RUN.lat += (RUN.latT - RUN.lat) * Math.min(1, dt * 8);
+    const vmax = .14; const up = RUN.km > 21.2 && RUN.km < 22.2 ? .78 : 1;
+    RUN.v += ((RUN.hold && !RUN.finished ? vmax * up : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 1.5 : 2.6));
+    RUN.km = Math.min(FULL, RUN.km + RUN.v * dt); RUN.lat += (RUN.latT - RUN.lat) * Math.min(1, dt * 7);
     const { p, dir } = at(RUN.km); const n = new THREE.Vector3(-dir.z, 0, dir.x);
+    const sp = Math.min(1, RUN.v / .05);
     runner.position.set(p.x + n.x * RUN.lat, p.y + .06, p.z + n.z * RUN.lat);
-    const yaw = Math.atan2(dir.x, dir.z); runner.rotation.y += Math.atan2(Math.sin(yaw - runner.rotation.y), Math.cos(yaw - runner.rotation.y)) * Math.min(1, dt * 8);
-    RUN.ph += RUN.v * dt * 260; const sw = Math.sin(RUN.ph) * Math.min(1, RUN.v / .05) * .9; const u = runner.userData;
-    u.L1.rotation.x = sw; u.L2.rotation.x = -sw; u.A1.rotation.x = -sw * .9; u.A2.rotation.x = sw * .9; runner.position.y += Math.abs(Math.sin(RUN.ph)) * .03 * Math.min(1, RUN.v / .05);
-    const want = runner.position.clone().addScaledVector(dir, -2.6).add(new THREE.Vector3(0, 1.75, 0));
-    camera.position.lerp(want, Math.min(1, dt * 3.2)); const look = runner.position.clone().addScaledVector(dir, 2.2).add(new THREE.Vector3(0, .2, 0));
-    controls.target.lerp(look, Math.min(1, dt * 4)); camera.lookAt(controls.target);
+    const yaw = Math.atan2(dir.x, dir.z); runner.rotation.y += Math.atan2(Math.sin(yaw - runner.rotation.y), Math.cos(yaw - runner.rotation.y)) * Math.min(1, dt * 7);
+    RUN.ph += (2.6 + RUN.v / vmax * 6.5) * dt * sp + (RUN.v > .005 ? 0 : 0);
+    const sw = Math.sin(RUN.ph * Math.PI) * sp; const u = runner.userData;
+    u.L1.rotation.x = sw * .95; u.L2.rotation.x = -sw * .95;
+    u.L1.userData.knee.rotation.x = Math.max(0, -Math.sin(RUN.ph * Math.PI - .6)) * 1.3 * sp; u.L2.userData.knee.rotation.x = Math.max(0, Math.sin(RUN.ph * Math.PI - .6)) * 1.3 * sp;
+    u.A1.rotation.x = -sw * 1.1; u.A2.rotation.x = sw * 1.1; u.A1.rotation.z = .15; u.A2.rotation.z = -.15;
+    u.torso.rotation.x = .16 * sp; u.headG.rotation.x = -.1 * sp;
+    const bob = Math.abs(Math.sin(RUN.ph * Math.PI)) * .035 * sp; runner.position.y += bob;
+    // 身邊的人群
+    pk.forEach((r, j) => { r.dk += (RUN.v * (r.v - 1) + .0) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; const k = Math.min(FULL, Math.max(0, RUN.km + r.dk)); const a = at(k); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.sin(tAll * 8 * (RUN.v / vmax + .3) + r.ph)) * .03, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z)); });
+    flush(pack);
+    let want, look;
+    if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); look = runner.position.clone().addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); }
+    else { want = runner.position.clone().add(new THREE.Vector3(0, .78 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
+    camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' ? 12 : 3.2)));
+    controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
     kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>K</small>`;
+    const base = (C.G().T ? C.G().avg : 360);
+    paceEl.textContent = RUN.v > .01 ? `配速 ${fmtPace(base * vmax / RUN.v)} /km` : '按住開始跑';
     const ni = C.PINS.findIndex(q => q[0] > RUN.km + .01);
     nextEl.textContent = ni >= 0 ? `下一站 ${C.PINS[ni][1]} · 還有 ${(C.PINS[ni][0] - RUN.km).toFixed(1)} K` : '';
     const pi = C.PINS.findIndex(q => Math.abs(q[0] - RUN.km) < .05); if (pi >= 0 && pi !== RUN.last) { RUN.last = pi; say(`${C.PINS[pi][1]}　${C.PINS[pi][2]}`); C.pick(pi, true); }
-    const si = SUP.find(k => Math.abs(k - RUN.km) < .03); if (si && RUN.sup !== si) { RUN.sup = si; say('補給站：記得拿水'); }
+    const si = SUP.find(k => Math.abs(k - RUN.km) < .04); if (si && RUN.sup !== si) { RUN.sup = si; say('補給站：記得拿水'); }
+    const kmNow = Math.floor(RUN.km); if (kmNow !== RUN.kmMark && RUN.km - kmNow < .03 && kmNow > 0) { RUN.kmMark = kmNow; if (!msgEl.classList.contains('on')) say(`${kmNow} K`, 1.2); }
     if (RUN.km >= FULL - .001 && !RUN.finished) { RUN.finished = true; say('完賽！辛苦了', 6); }
     if (RUN.km > 21.25 && RUN.km < 21.4 && !RUN.climb) { RUN.climb = 1; say('上環東高架，縮小步伐'); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
   } else controls.update();
-  const tg = controls.target; sun.position.set(tg.x - 22, 46, tg.z + 18); sun.target.position.copy(tg);
+  const tg = controls.target; sun.position.copy(tg).addScaledVector(SUN_DIR, 70); sun.target.position.copy(tg);
+  const r = RUN.on ? 14 : THREE.MathUtils.clamp(camera.position.distanceTo(tg) * .55, 14, 60);
+  if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
 }
 loop();
 
 window.COURSE3D = {
-  focus(i, keep) { markPin(i); if (RUN.on || keep) return; const { p } = at(C.PINS[i][0]); const d = camera.position.distanceTo(controls.target); flyTo(p, Math.min(Math.max(d, 18), 34), .9, new THREE.Vector3(-.5, 1.05, 1.1)); },
+  focus(i, keep) { markPin(i); if (RUN.on || keep) return; const { p } = at(C.PINS[i][0]); const d = camera.position.distanceTo(controls.target); flyTo(p, Math.min(Math.max(d, 18), 34), .9, VIEW); },
   setMe(km) { meKm = km; setDone(km); },
   run: startRun,
 };
