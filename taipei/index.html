@@ -192,6 +192,22 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 .c3keys{position:absolute;right:14px;bottom:26px;font-size:12px;background:rgba(255,255,255,.75);padding:6px 12px;border-radius:99px;color:#4a453d}
 @media(max-width:880px){.c3keys{display:none}#mapScroll.is3d{min-height:66vh}.c3km{font-size:34px}}
 .run3d{width:100%;background:#E8452C;border-color:#E8452C;color:#fff}
+.c3title{display:none}
+.c3list{display:none}
+body.full{overflow:hidden}
+body.full .bar,body.full footer,body.full #map .phead,body.full .mnote{display:none}
+body.full #map .wrap{max-width:none;padding:0}
+body.full .mapwrap{display:block;margin:0;border:0}
+body.full #mapScroll{border:0}
+body.full #mapScroll.is3d{height:100vh;height:100dvh;min-height:0}
+body.full .c3list{display:block}
+body.full .c3title{display:grid;position:absolute;left:14px;top:14px;background:rgba(255,255,255,.92);color:#1c1a17;border-radius:16px;padding:10px 16px;font-size:18px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.12);gap:2px}
+body.full .c3title b{color:#E8452C}body.full .c3title span{font-size:10px;letter-spacing:.2em;color:#7a7368;font-weight:600}
+body.full .c3ui.running .c3title{display:none}
+body.full .mside{position:fixed;top:0;bottom:0;right:-380px;width:min(360px,88vw);z-index:45;background:#0e0e0e;overflow:auto;transition:right .25s;border-left:1px solid var(--line)}
+body.full .mside.open{right:0}
+body.full .msheet:not([hidden]){position:fixed;z-index:46;left:12px;right:auto;bottom:12px;width:min(440px,calc(100vw - 24px));max-height:60vh;overflow:auto;border:1px solid rgba(242,242,240,.25);box-shadow:0 10px 50px rgba(0,0,0,.6);background:#0e0e0e}
+@media(max-width:600px){body.full .c3title{font-size:15px;padding:8px 12px}body.full .c3tools button{padding:8px 12px;font-size:13px;min-height:40px}}
 #me circle{fill:#1c1a17;stroke:#fff;stroke-width:2}#me .halo{fill:rgba(232,69,44,.25);stroke:none;animation:pulse 1.6s ease-out infinite}
 @keyframes pulse{from{r:6;opacity:1}to{r:22;opacity:0}}
 @media(prefers-reduced-motion:reduce){#me .halo{animation:none}}
@@ -805,7 +821,7 @@ function pick(i,scroll){sel=i;const p=PINS[i],g=G();document.querySelectorAll("#
  $("msNo").textContent=`POINT ${String(i+1).padStart(2,"0")} · ${p[0]===42.195?"42.195":"約 "+p[0]} K`;$("msT").textContent=p[1];$("msS").textContent=p[2];
  $("msCut").hidden=!p[5];$("msCut").textContent=p[5]?`關門 ${p[5]}`:"";
  $("msRun").textContent=p[3];$("msEta").innerHTML=eta;$("msCheer").textContent=p[4];
- $("mapSheet").hidden=false;if(window.COURSE3D)COURSE3D.focus(i);
+ $("mapSheet").hidden=false;if(document.body.classList.contains("full"))document.querySelector(".mside").classList.remove("open");if(window.COURSE3D)COURSE3D.focus(i);
  if(scroll&&matchMedia('(max-width:880px)').matches)$("mapScroll").scrollIntoView({block:"start",behavior:"smooth"});
  if(scroll){const el=document.querySelector(`#mapSvg .pin[data-i="${i}"]`),sc=$("mapScroll");if(el&&sc.scrollWidth>sc.clientWidth){const r=el.getBoundingClientRect(),b=sc.getBoundingClientRect();sc.scrollBy({left:r.left-b.left-b.width/2,behavior:"smooth"})}}
  save("mapPin",i)}
@@ -824,9 +840,9 @@ function scrub(){const g=G(),m=+$("mapT").value,avg=g.T?g.avg:360,D=g.T?g.D:42.1
 $("mapT").addEventListener("input",scrub);
 window.MAPDRAW=()=>{const g=G();$("mapT").max=g.T?Math.ceil(g.T/60):330;if(+$("mapT").value>+$("mapT").max)$("mapT").value=$("mapT").max;scrub()};
 buildMap();scrub();
-window.COURSE={R,RIVER,PINS,raw,G,pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
+window.COURSE={R,RIVER,PINS,raw,G,full:()=>{const on=document.body.classList.contains("full");if(on){location.hash="#map";try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}else{location.hash="#course";try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},list:()=>document.querySelector(".mside").classList.toggle("open"),pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
 $("msGo").addEventListener("click",()=>{if(sel<0||!window.COURSE3D)return;$("mapSheet").hidden=true;COURSE3D.run(sel)});
-document.addEventListener("course3d",()=>{$("msGo").hidden=false;scrub();if(sel>=0)COURSE3D.focus(sel)});
+document.addEventListener("course3d",()=>{const fb=document.querySelector(".c3fs");if(fb)fb.textContent=document.body.classList.contains("full")?"✕ 離開全螢幕":"⛶ 全螢幕";$("msGo").hidden=false;scrub();if(sel>=0)COURSE3D.focus(sel)});
 let tried3d=false;window.LOAD3D=()=>{if(tried3d)return;tried3d=true;const t=document.createElement("canvas");if(!(t.getContext("webgl2")||t.getContext("webgl")))return;import("./course3d.js").catch(e=>{console.warn("3D 載入失敗，改用平面地圖",e)})};
 const last=load("mapPin",-1);if(last>=0)pick(last,false);
 }
@@ -838,6 +854,7 @@ function drawTrack(cur){cur=cur||curStep;const rec=recStep();$("trackList").inne
 let curStep="setup";
 const RUNREDRAW={setup:drawSetup,fortune:drawLot,pace:renderPace,kit:drawKit,live:liveUI,done:()=>{vsText();renderQuiz()}};
 function route(){let h=(location.hash||"#home").slice(1);const legacy={fortune:"run-fortune",pace:"run-pace",kit:"run-kit",live:"run-live",type:"run-done",sign:"cheer",bib:"cheer"};if(legacy[h])h=legacy[h];
+ const full=h==="course";if(full)h="map";document.body.classList.toggle("full",full);const fb=document.querySelector(".c3fs");if(fb)fb.textContent=full?"✕ 離開全螢幕":"⛶ 全螢幕";if(!full)document.querySelector(".mside").classList.remove("open");
  let page=h==="cheer"?"cheer":h==="map"?"map":h.startsWith("run")?"run":"home";
  ["home","run","cheer","map"].forEach(p=>$(p).hidden=p!==page);document.querySelectorAll(".bar nav a").forEach(a=>a.dataset.k===page?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(page==="run"){curStep=h==="run"?recStep():h.slice(4);if(!STEPS.some(s=>s[0]===curStep))curStep="setup";document.querySelectorAll(".step").forEach(s=>s.hidden=s.dataset.step!==curStep);drawTrack(curStep);RUNREDRAW[curStep]();

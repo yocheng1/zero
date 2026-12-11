@@ -54,13 +54,13 @@ const scene = new THREE.Scene();
   const g = cx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#7FB6DF'); g.addColorStop(.55, '#CFE3EE'); g.addColorStop(.8, '#F6E2CF'); g.addColorStop(1, '#F9D9BC');
   cx.fillStyle = g; cx.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
 }
-scene.fog = new THREE.Fog(0xEFE2D4, 150, 360);
+scene.fog = new THREE.Fog(0xEFE2D4, 320, 760);
 const camera = new THREE.PerspectiveCamera(32, 1, .05, 900);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.screenSpacePanning = false; controls.enableDamping = true; controls.dampingFactor = .09;
-controls.minDistance = 5; controls.maxDistance = 200; controls.maxPolarAngle = 1.3; controls.minPolarAngle = .3;
+controls.minDistance = 5; controls.maxDistance = 260; controls.maxPolarAngle = 1.3; controls.minPolarAngle = .3;
 
 scene.add(new THREE.HemisphereLight(0xE3EEFA, 0xCBB89A, 1.05));
 const sun = new THREE.DirectionalLight(0xFFD7AE, 2.6);
@@ -71,6 +71,7 @@ scene.add(sun, sun.target);
 // 12 月早上 7 點：太陽在東南東、很低，影子長
 const SUN_DIR = EAST.clone().multiplyScalar(.9).add(NORTH.clone().multiplyScalar(-.42)).setY(.5).normalize();
 
+const O = new THREE.Object3D(), CC = new THREE.Color();
 const mats = {};
 const mat = (c, opt) => { const k = c + (opt ? JSON.stringify(opt) : ''); return mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ color: c, ...(opt || {}) })); };
 const mesh = (g, c, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.Mesh(g, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; };
@@ -79,17 +80,25 @@ const mesh = (g, c, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.M
 let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
 for (const p of ROUTE2.concat(RVS)) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
 minX -= 7; maxX += 7; minZ -= 7; maxZ += 7;
+const CX = (minX + maxX) / 2, CZ = (minZ + maxZ) / 2, RX = (maxX - minX) / 2 * 1.13, RZ = (maxZ - minZ) / 2 * 1.16;
+const wob = a => 1 + .035 * Math.sin(a * 3 + .7) + .025 * Math.sin(a * 7 + 2.1) + .015 * Math.sin(a * 13);
+const edge = (a, sc = 1) => { const c = Math.cos(a), sn = Math.sin(a); const e = Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(sn), 4), -1 / 4) * wob(a) * sc; return [CX + c * RX * e, CZ + sn * RZ * e]; };
+function blob(sc) { const sh = new THREE.Shape(); for (let i = 0; i <= 160; i++) { const [x, z] = edge(i / 160 * Math.PI * 2, sc); i ? sh.lineTo(x, -z) : sh.moveTo(x, -z); } return sh; }
 {
-  const s = new THREE.Shape(), r = 6;
-  s.moveTo(minX + r, -maxZ); s.lineTo(maxX - r, -maxZ); s.quadraticCurveTo(maxX, -maxZ, maxX, -maxZ + r);
-  s.lineTo(maxX, -minZ - r); s.quadraticCurveTo(maxX, -minZ, maxX - r, -minZ); s.lineTo(minX + r, -minZ);
-  s.quadraticCurveTo(minX, -minZ, minX, -minZ - r); s.lineTo(minX, -maxZ + r); s.quadraticCurveTo(minX, -maxZ, minX + r, -maxZ);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 2.4, bevelEnabled: true, bevelThickness: .5, bevelSize: .6, bevelSegments: 3 });
+  const g = new THREE.ExtrudeGeometry(blob(1), { depth: 2.4, bevelEnabled: true, bevelThickness: .5, bevelSize: .5, bevelSegments: 3, curveSegments: 4 });
   g.rotateX(-Math.PI / 2); g.translate(0, -2.9, 0);
-  const land = new THREE.Mesh(g, [mat(0xE9E3D7), mat(0xCDBB98)]); land.receiveShadow = true; scene.add(land);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshPhongMaterial({ color: 0x86C2D6, shininess: 60, specular: 0x334455 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.2; scene.add(sea);
+  const land = new THREE.Mesh(g, [mat(0xE9E3D7), mat(0xC9A97E)]); land.receiveShadow = true; scene.add(land);
+  const bg = new THREE.ExtrudeGeometry(blob(1.045), { depth: .6, bevelEnabled: true, bevelThickness: .3, bevelSize: .6, bevelSegments: 3 }); bg.rotateX(-Math.PI / 2); bg.translate(0, -2.55, 0);
+  const beach = new THREE.Mesh(bg, mat(0xF3E4C2)); beach.receiveShadow = true; scene.add(beach);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshPhongMaterial({ color: 0x86C9DB, shininess: 60, specular: 0x334455 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.2; scene.add(sea);
+  // 海上小島與帆船
+  for (const [a, r, s2] of [[.6, 1.42, 3], [2.4, 1.38, 2.2], [3.9, 1.4, 2.6], [5.3, 1.45, 1.8]]) { const [x, z] = edge(a, r); const isl = mesh(new THREE.SphereGeometry(s2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x9CCB7E, x, -2.25, z); isl.scale.y = .45; scene.add(isl); const sd = mesh(new THREE.CylinderGeometry(s2 * 1.15, s2 * 1.2, .2, 18), 0xF3E4C2, x, -2.2, z, false); scene.add(sd); for (let t = 0; t < 3; t++) { const tr = mesh(new THREE.IcosahedronGeometry(.45, 0), 0x6FA95F, x + (t - 1) * .7, -1.2 + t % 2 * .2, z + (t % 2) * .5); scene.add(tr); } }
 }
-const inIsland = (x, z, m = 1.5) => x > minX + m && x < maxX - m && z > minZ + m && z < maxZ - m;
+const BOATS = [];
+for (const [a, r] of [[1.2, 1.25], [3.2, 1.22], [4.6, 1.28], [5.9, 1.24]]) { const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(.9, .25, .35), 0xffffff, 0, 0, 0)); const sl = mesh(new THREE.ConeGeometry(.35, 1, 3), [0xE8452C, 0xF2C14E, 0x2C63A8, 0xffffff][BOATS.length % 4], 0, .65, 0); sl.scale.z = .15; g.add(sl); const [x, z] = edge(a, r); g.position.set(x, -2.05, z); scene.add(g); BOATS.push({ g, a, r }); }
+const CLOUDS = [];
+for (let i = 0; i < 6; i++) { const g = new THREE.Group(); for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4 + (j % 2) * .6, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .55, flatShading: true, transparent: true, opacity: .9 })); m.position.set(j * 1.5 - 2, (j % 2) * .5, (j % 3) * .6); g.add(m); } g.position.set(CX + (i / 6 - .5) * RX * 2.4, 26 + (i % 3) * 4, CZ + ((i * 37) % 9 / 9 - .5) * RZ * 2); g.scale.setScalar(.9 + (i % 3) * .3); scene.add(g); CLOUDS.push(g); }
+const inIsland = (x, z, m = 1.5) => { const a = Math.atan2(z - CZ, x - CX); const [ex, ez] = edge(a, 1); return Math.hypot(x - CX, z - CZ) < Math.hypot(ex - CX, ez - CZ) - m; };
 
 // 帶狀（河、路）
 function ribbon(pts, w, y, material, ys) {
@@ -106,7 +115,7 @@ function ribbon(pts, w, y, material, ys) {
 }
 
 // ---------- 街廓（台北棋盤路網） ----------
-const LAT0 = 25.024, LAT1 = 25.092, LON0 = 121.498, LON1 = 121.628, DLA = .0031, DLO = .0034;
+const LAT0 = 25.006, LAT1 = 25.100, LON0 = 121.488, LON1 = 121.640, DLA = .0031, DLO = .0034;
 const roadMat = new THREE.MeshLambertMaterial({ color: 0xCFCAC0 });
 const roadMain = new THREE.MeshLambertMaterial({ color: 0xC4BEB3 });
 {
@@ -122,6 +131,16 @@ const roadMain = new THREE.MeshLambertMaterial({ color: 0xC4BEB3 });
     list.forEach(([p0, p1], i) => { const d = p1.clone().sub(p0); o.position.copy(p0).lerp(p1, .5).setY(.01); o.rotation.set(0, Math.atan2(d.x, d.z), 0); o.scale.set(main ? .5 : .3, 1, d.length() + (main ? .5 : .3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.receiveShadow = true; scene.add(im);
   }
+}
+// 街廓地面：粉彩拼布
+{
+  const PAL = [0xEFE6D8, 0xF3E5DE, 0xE4ECDF, 0xEAE6F0, 0xF4EDD8, 0xE7EEF1];
+  const cells = [];
+  for (let la = LAT0 + DLA / 2; la < LAT1; la += DLA) for (let lo = LON0 + DLO / 2; lo < LON1; lo += DLO) { const c = P([la, lo]); if (inIsland(c.x, c.z, 1.6) && minDist(c.x, c.z, RVS) > 2.2) cells.push(c); }
+  const a = P([LAT0 + DLA, LON0]).sub(P([LAT0, LON0])).length(), b = P([LAT0, LON0 + DLO]).sub(P([LAT0, LON0])).length();
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial(), cells.length);
+  cells.forEach((c, i) => { O.position.set(c.x, .006, c.z); O.rotation.set(0, GRID_ROT, 0); O.scale.set(b * .9, 1, a * .9); O.updateMatrix(); im.setMatrixAt(i, O.matrix); im.setColorAt(i, CC.setHex(PAL[(i * 5 + Math.floor(i / 7)) % PAL.length])); });
+  im.receiveShadow = true; scene.add(im);
 }
 // 公園
 const PARK_RECT = [[25.0325, 121.5345, .0046, .0044], [25.0412, 121.5153, .0022, .0016], [25.0355, 121.5215, .0028, .0026]];
@@ -145,12 +164,12 @@ scene.add(ribbon(RS, 1.05, .05, 0x5E5E62, RY)); // 柏油
   const L = [], Rr = []; RS.forEach((p, i) => { const { dir } = at(SAMPLES[i]); const n = new THREE.Vector3(-dir.z, 0, dir.x); L.push(p.clone().addScaledVector(n, .48)); Rr.push(p.clone().addScaledVector(n, -.48)); });
   scene.add(ribbon(L, .04, .062, 0xF4F1EA, RY)); scene.add(ribbon(Rr, .04, .062, 0xF4F1EA, RY));
 }
-const routeLine = ribbon(RS, .3, .066, 0xE9917E, RY); scene.add(routeLine);
+const routeLine = ribbon(RS, .38, .066, 0xEF7A61, RY); scene.add(routeLine);
 let doneLine = null;
 function setDone(km) {
   if (doneLine) { scene.remove(doneLine); doneLine.geometry.dispose(); }
   const n = Math.max(2, Math.round(km / .05) + 1);
-  doneLine = ribbon(RS.slice(0, n), .32, .075, RED, RY.slice(0, n)); scene.add(doneLine);
+  doneLine = ribbon(RS.slice(0, n), .4, .075, 0xC72F1A, RY.slice(0, n)); scene.add(doneLine);
 }
 for (let k = 21.4; k < 26; k += .35) { const { p } = at(k); if (p.y > .15) scene.add(mesh(new THREE.BoxGeometry(.24, p.y, .24), 0xCFC8BC, p.x, p.y / 2, p.z)); }
 { const ks = SAMPLES.filter(k => k > 21.15 && k < 26.15); scene.add(ribbon(ks.map(k => at(k).p), 1.25, -.06, 0xB9B1A4, ks.map(k => elev(k)))); }
@@ -272,7 +291,6 @@ for (let la = LAT0 + DLA / 2; la < LAT1; la += DLA) for (let lo = LON0 + DLO / 2
 }
 // 林蔭大道（仁愛路、中山北路、北安路）
 for (const [a, b] of [[.6, 5.2], [10.6, 14.4], [15.2, 17.6]]) for (let k = a; k < b; k += .16) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) trees.push([p.x + n.x * .78 * s, p.z + n.z * .78 * s, 1.05]); }
-const O = new THREE.Object3D(), CC = new THREE.Color();
 {
   const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
   for (const tw of [false, true]) {
@@ -409,8 +427,8 @@ scene.add(me); let meKm = 0;
 let fly = null;
 const VIEW = new THREE.Vector3(-.5, 1.05, 1.1);
 function flyTo(target, dist, dur = .9, dirv) { const off = (dirv || camera.position.clone().sub(controls.target)).clone().normalize().multiplyScalar(dist); fly = { t: 0, dur, p0: camera.position.clone(), t0: controls.target.clone(), p1: target.clone().add(off), t1: target.clone() }; }
-{ const s = at(0).p; controls.target.copy(s); camera.position.copy(s).add(VIEW.clone().normalize().multiplyScalar(30)); }
-function overview() { const c = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2 - 4); const asp = camera.aspect || 1.4; flyTo(c, Math.max(120, 175 / Math.min(asp, 1.6)), 1.1, new THREE.Vector3(-.3, 1, .9)); }
+{ const c = new THREE.Vector3(CX, 0, CZ - 4); controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(-.3, 1, .9).normalize().multiplyScalar(150)); }
+function overview() { const c = new THREE.Vector3(CX, 0, CZ - 4); const asp = camera.aspect || 1.4; flyTo(c, fitDist(), 1.1, new THREE.Vector3(-.3, 1, .9)); }
 
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let down = null;
 renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -422,7 +440,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 
 // ---------- 介面 ----------
 const ui = document.createElement('div'); ui.className = 'c3ui';
-ui.innerHTML = `<div class="c3tools"><button type="button" data-a="all">↗ 全景</button><button type="button" data-a="here">◎ 起點</button></div>
+ui.innerHTML = `<div class="c3tools"><button type="button" data-a="fs" class="c3fs">⛶ 全螢幕</button><button type="button" data-a="all">↗ 全景</button><button type="button" data-a="here">◎ 起點</button><button type="button" data-a="list" class="c3list">≡ 清單</button></div><div class="c3title">台北馬賽道 <b>12.20</b><span>ZERO RUNNING CREW</span></div>
 <div class="c3hint">拖曳移動 · 雙指或滾輪縮放 · 點標籤看說明</div>
 <div class="c3run" hidden>
  <div class="c3hud"><span class="c3km">0.0<small>K</small></span><span class="c3pace"></span><span class="c3next"></span><span class="c3msg"></span></div>
@@ -431,7 +449,7 @@ ui.innerHTML = `<div class="c3tools"><button type="button" data-a="all">↗ 全�
  <div class="c3keys">桌機：按住空白鍵或 ↑ 跑，← → 換位置，V 切換視角</div>
 </div>`;
 box.appendChild(ui);
-ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); });
+ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list(); });
 
 // ---------- 進去跑一下 ----------
 const RUN = { on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false, cam: 'third' };
@@ -481,6 +499,8 @@ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp')
 const clock = new THREE.Clock();
 function resize() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pinScale(); }
 new ResizeObserver(resize).observe(box); resize();
+const fitDist = () => Math.min(250, Math.max(115, 170 / Math.min(camera.aspect || 1.4, 1.6)));
+camera.position.copy(controls.target).add(new THREE.Vector3(-.3, 1, .9).normalize().multiplyScalar(fitDist()));
 let tAll = 0;
 const fmtPace = s => `${Math.floor(s / 60)}'${String(Math.round(s % 60)).padStart(2, '0')}"`;
 function loop() {
@@ -491,6 +511,8 @@ function loop() {
   flush(crowd);
   ALLF.forEach((f, i) => { const j = Math.max(0, Math.sin(tAll * 5 + f.ph)); place(fans, i, f.x, j * .06, f.z, f.face, i < FANS.length ? j : 0); }); flush(fans);
   wheel.rotation.z += dt * .12;
+  CLOUDS.forEach((c, i) => { c.position.x += dt * (.4 + i % 3 * .15); if (c.position.x > CX + RX * 1.4) c.position.x = CX - RX * 1.4; });
+  BOATS.forEach((b, i) => { b.a += dt * .006 * (i % 2 ? 1 : -1); const [x, z] = edge(b.a, b.r); const dx = x - b.g.position.x, dz = z - b.g.position.z; if (dx || dz) b.g.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; b.g.position.set(x, -2.05 + Math.sin(tAll * 1.5 + i) * .05, z); });
   me.position.copy(at(meKm).p); me.position.y += Math.sin(tAll * 3) * .08 + .05; me.rotation.y += dt;
   if (fly) { fly.t += dt / fly.dur; const e = 1 - Math.pow(1 - Math.min(1, fly.t), 3); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.t >= 1) fly = null; }
   if (RUN.on) {
