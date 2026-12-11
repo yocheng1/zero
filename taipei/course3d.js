@@ -526,32 +526,93 @@ ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · ${C.MO
  <div class="c3pc"><button type="button" data-a="slow" aria-label="放慢配速">−</button><span><small>配速</small><b class="c3pv">5'30"</b></span><button type="button" data-a="fast" aria-label="加快配速">+</button></div>
  <button type="button" class="c3grab" hidden>拿水</button>
  <div class="c3msg"></div>
- <div class="c3tr grp"><button type="button" data-a="cam" title="切換視角" aria-label="切換視角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" data-a="exit" title="結束" aria-label="回到地圖"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="c3tr grp"><button type="button" data-a="me" title="我的跑者" aria-label="我的跑者"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button type="button" data-a="shot" title="拍照分享" aria-label="拍照分享"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button><button type="button" data-a="cam" title="切換視角" aria-label="切換視角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" data-a="exit" title="結束" aria-label="回到地圖"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="c3pad"><button type="button" data-a="l" aria-label="往左"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="c3go" data-a="go">按住跑</button><button type="button" data-a="r" aria-label="往右"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="c3av" hidden><div class="c3avh"><b>我的跑者</b><button type="button" data-a="avdone" class="c3done">完成</button></div>
+ <label class="c3f"><span>名字</span><input type="text" id="avName" maxlength="10" placeholder="顯示在頭上和號碼布"></label>
+ <label class="c3f"><span>號碼布</span><input type="text" id="avBib" maxlength="6" inputmode="text" placeholder="例如 1220"></label>
+ <div class="c3f"><span>上衣</span><div class="sw" data-k="shirt"></div></div>
+ <div class="c3f"><span>褲子</span><div class="sw" data-k="shorts"></div></div>
+ <div class="c3f"><span>鞋子</span><div class="sw" data-k="shoes"></div></div>
+ <div class="c3f"><span>膚色</span><div class="sw" data-k="skin"></div></div>
+ <div class="c3f"><span>髮色</span><div class="sw" data-k="hairc"></div></div>
+ <div class="c3f"><span>髮型</span><div class="c3seg2" data-k="hair"></div></div>
+ <div class="c3f"><span>帽子</span><div class="sw" data-k="cap"></div></div>
+</div>
+<div class="c3shot" hidden><div class="c3shotc"><img alt="分享圖預覽"><p></p><div class="c3shotb"><button type="button" data-a="shotsave" class="c3done">儲存圖片</button><button type="button" data-a="shotx">關閉</button></div></div></div>
  <div class="c3keys">空白鍵跑 · ← → 換位置 · E 拿水 · + − 配速 · V 視角</div>
 </div>`;
 box.appendChild(ui);
 ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list();
   if (a === 'm-full' && C.MODE !== 'full') C.setMode('full'); if (a === 'm-half' && C.MODE !== 'half') C.setMode('half');
+  if (a === 'me') openAv(); if (a === 'avdone') closeAv(); if (a === 'shot') snap(); if (a === 'shotx') ui.querySelector('.c3shot').hidden = true; if (a === 'shotsave') saveShot();
   if (a === 'fast' || a === 'slow') { RUN.paceSet = 1; RUN.pace = THREE.MathUtils.clamp(RUN.pace + (a === 'fast' ? -5 : 5), 150, 480); pvEl.textContent = fmtPace(RUN.pace); if (RUN.pace === 150) say('最快 2\'30" /公里', 1.4); }
 });
 
 // ---------- 進去跑一下 ----------
 const RUN = { pace: 330, water: 0, cupT: 0, on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false, cam: 'third' };
-function makeRunner() {
-  const g = new THREE.Group(); const torso = new THREE.Group(); torso.position.y = .25; g.add(torso);
-  torso.add(mesh(new THREE.CapsuleGeometry(.08, .12, 4, 12), RED, 0, .1, 0));
-  const bib = new THREE.Mesh(new THREE.PlaneGeometry(.1, .075), new THREE.MeshBasicMaterial({ map: textTex('ZERO', 128, 96, '#ffffff', '#111', 34) })); bib.position.set(0, .11, .082); torso.add(bib);
-  const headG = new THREE.Group(); headG.position.y = .28; torso.add(headG);
-  headG.add(mesh(new THREE.SphereGeometry(.085, 16, 12), 0xF2C9A5));
-  headG.add(mesh(new THREE.SphereGeometry(.09, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x2B1D15, 0, .015, -.01));
-  headG.add(mesh(new THREE.BoxGeometry(.185, .025, .05), 0xffffff, 0, .05, .0));
-  const leg = x => { const p = new THREE.Group(); p.position.set(x, .25, 0); const th = mesh(new THREE.BoxGeometry(.055, .12, .06), 0x26262B, 0, -.06, 0); p.add(th); const kn = new THREE.Group(); kn.position.y = -.12; p.add(kn); kn.add(mesh(new THREE.BoxGeometry(.045, .11, .05), 0xF2C9A5, 0, -.055, 0)); kn.add(mesh(new THREE.BoxGeometry(.065, .04, .11), 0xffffff, 0, -.11, .02)); p.userData.knee = kn; return p; };
-  const arm = x => { const p = new THREE.Group(); p.position.set(x, .16, 0); p.add(mesh(new THREE.BoxGeometry(.04, .14, .04), 0xF2C9A5, 0, -.07, 0)); torso.add(p); return p; };
-  const L1 = leg(-.045), L2 = leg(.045); g.add(L1, L2); const A1 = arm(-.105), A2 = arm(.105);
-  g.userData = { L1, L2, A1, A2, torso, headG }; g.scale.setScalar(1.25); return g;
+// ---------- 我的跑者（客製化） ----------
+const AV_OPT = {
+  shirt: [0xE8452C, 0x2C63A8, 0xF2C14E, 0xFFFFFF, 0x2F7A50, 0xF08FA8, 0x1F1F22, 0x8E6CC9],
+  shorts: [0x22252B, 0x2F3A55, 0x555555, 0xF4F1EA, 0x1D4E89],
+  shoes: [0xFFFFFF, 0xF2F25A, 0xFF7A59, 0x6EC3E3, 0x222222],
+  skin: [0xF2C9A5, 0xE6B58E, 0xD9A27A, 0xC68E66],
+  hairc: [0x2B1D15, 0x5A3A26, 0xB78A55, 0x8A8F96],
+  cap: [null, 0xFFFFFF, 0xE8452C, 0x222222, 0x2C63A8, 0xF2C14E],
+};
+const HAIRS = ['短髮', '馬尾', '包頭', '寸頭'];
+const loadAv = () => { let a = {}; try { a = JSON.parse(localStorage.getItem('toybox.avatar')) || {}; } catch (e) {} const g = C.G(); return Object.assign({ name: (g.name || '').slice(0, 10), bib: String(1000 + Math.floor(Math.random() * 8999)), shirt: 0, shorts: 0, shoes: 0, skin: 0, hairc: 0, hair: 0, cap: 0 }, a); };
+let AV = loadAv();
+const saveAv = () => { try { localStorage.setItem('toybox.avatar', JSON.stringify(AV)); } catch (e) {} };
+function bibTex(no, name) {
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, 320, 240); cx.fillStyle = '#E8452C'; cx.fillRect(0, 0, 320, 44);
+  cx.fillStyle = '#fff'; cx.font = '700 22px -apple-system,"PingFang TC",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('TAIPEI 12.20', 160, 23);
+  cx.fillStyle = '#111'; let f = 118; cx.font = `800 ${f}px -apple-system,"SF Pro Display",sans-serif`; while (cx.measureText(no).width > 290 && f > 40) { f -= 6; cx.font = `800 ${f}px -apple-system,"SF Pro Display",sans-serif`; } cx.fillText(no || ' ', 160, 132);
+  cx.font = '700 30px -apple-system,"PingFang TC",sans-serif'; cx.fillText(name || '', 160, 212);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const runner = makeRunner(); runner.visible = false; scene.add(runner);
+function nameTex(name) {
+  const cv = document.createElement('canvas'), k = 3; const cx = cv.getContext('2d'); const font = `700 ${15 * k}px -apple-system,"PingFang TC",sans-serif`;
+  cx.font = font; const w = Math.max(40 * k, cx.measureText(name).width + 28 * k); cv.width = w + 8 * k; cv.height = 34 * k;
+  cx.font = font; cx.shadowColor = 'rgba(0,0,0,.25)'; cx.shadowBlur = 5 * k; cx.fillStyle = 'rgba(255,255,255,.95)'; cx.beginPath(); cx.roundRect(4 * k, 3 * k, w, 26 * k, 13 * k); cx.fill(); cx.shadowColor = 'transparent';
+  cx.fillStyle = '#1c1c1e'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(name, 4 * k + w / 2, 3 * k + 13 * k + k);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { t, r: cv.width / cv.height };
+}
+function makeRunner() {
+  const M_ = { shirt: new THREE.MeshLambertMaterial(), shorts: new THREE.MeshLambertMaterial(), shoes: new THREE.MeshLambertMaterial(), skin: new THREE.MeshLambertMaterial(), hair: new THREE.MeshLambertMaterial(), cap: new THREE.MeshLambertMaterial() };
+  const mm = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
+  const g = new THREE.Group(); const torso = new THREE.Group(); torso.position.y = .25; g.add(torso);
+  torso.add(mm(new THREE.CapsuleGeometry(.08, .12, 4, 12), M_.shirt, 0, .1, 0));
+  torso.add(mm(new THREE.CylinderGeometry(.083, .086, .07, 14), M_.shorts, 0, -.01, 0));
+  const bibM = new THREE.MeshBasicMaterial({ toneMapped: false }); const bib = new THREE.Mesh(new THREE.PlaneGeometry(.11, .082), bibM); bib.position.set(0, .1, .083); torso.add(bib);
+  const bibB = new THREE.Mesh(new THREE.PlaneGeometry(.11, .082), bibM); bibB.position.set(0, .1, -.083); bibB.rotation.y = Math.PI; torso.add(bibB);
+  const headG = new THREE.Group(); headG.position.y = .28; torso.add(headG);
+  headG.add(mm(new THREE.SphereGeometry(.085, 18, 14), M_.skin));
+  for (const x of [-.03, .03]) headG.add(mm(new THREE.SphereGeometry(.012, 8, 6), mat(0x1c1c1e), x, .005, .079));
+  const hairs = [
+    mm(new THREE.SphereGeometry(.09, 18, 12, 0, Math.PI * 2, 0, Math.PI * .5), M_.hair, 0, .012, -.008),
+    (() => { const h = new THREE.Group(); h.add(mm(new THREE.SphereGeometry(.09, 18, 12, 0, Math.PI * 2, 0, Math.PI * .55), M_.hair, 0, .012, -.008)); const t = mm(new THREE.CapsuleGeometry(.025, .09, 3, 8), M_.hair, 0, -.02, -.1); t.rotation.x = .5; h.add(t); h.userData.tail = t; return h; })(),
+    (() => { const h = new THREE.Group(); h.add(mm(new THREE.SphereGeometry(.09, 18, 12, 0, Math.PI * 2, 0, Math.PI * .55), M_.hair, 0, .012, -.008)); h.add(mm(new THREE.SphereGeometry(.042, 12, 10), M_.hair, 0, .08, -.06)); return h; })(),
+    mm(new THREE.SphereGeometry(.088, 18, 12, 0, Math.PI * 2, 0, Math.PI * .42), M_.hair, 0, .01, -.004),
+  ]; hairs.forEach(h => headG.add(h));
+  const capG = new THREE.Group(); capG.add(mm(new THREE.SphereGeometry(.094, 18, 10, 0, Math.PI * 2, 0, Math.PI * .45), M_.cap, 0, .02, 0)); capG.add(mm(new THREE.BoxGeometry(.12, .012, .09), M_.cap, 0, .035, .09)); headG.add(capG);
+  const leg = x => { const p = new THREE.Group(); p.position.set(x, .25, 0); p.add(mm(new THREE.BoxGeometry(.055, .12, .06), M_.skin, 0, -.06, 0)); const kn = new THREE.Group(); kn.position.y = -.12; p.add(kn); kn.add(mm(new THREE.BoxGeometry(.045, .11, .05), M_.skin, 0, -.055, 0)); kn.add(mm(new THREE.BoxGeometry(.065, .04, .11), M_.shoes, 0, -.11, .02)); p.userData.knee = kn; return p; };
+  const arm = x => { const p = new THREE.Group(); p.position.set(x, .16, 0); p.add(mm(new THREE.BoxGeometry(.04, .14, .04), M_.skin, 0, -.07, 0)); torso.add(p); return p; };
+  const L1 = leg(-.045), L2 = leg(.045); g.add(L1, L2); const A1 = arm(-.105), A2 = arm(.105);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false })); tag.center.set(.5, 0); tag.position.y = .72; tag.renderOrder = 20; g.add(tag);
+  g.userData = { L1, L2, A1, A2, torso, headG, M_, bibM, hairs, capG, tag }; g.scale.setScalar(1.25); return g;
+}
+function applyAv(r) {
+  const u = r.userData, c = (m, v) => u.M_[m].color.setHex(v);
+  c('shirt', AV_OPT.shirt[AV.shirt]); c('shorts', AV_OPT.shorts[AV.shorts]); c('shoes', AV_OPT.shoes[AV.shoes]); c('skin', AV_OPT.skin[AV.skin]); c('hair', AV_OPT.hairc[AV.hairc]);
+  u.hairs.forEach((h, i) => h.visible = i === AV.hair);
+  const cc = AV_OPT.cap[AV.cap]; u.capG.visible = cc !== null; if (cc !== null) c('cap', cc);
+  if (u.bibM.map) u.bibM.map.dispose(); u.bibM.map = bibTex(AV.bib, AV.name); u.bibM.needsUpdate = true;
+  if (u.tag.material.map) u.tag.material.map.dispose();
+  if (AV.name) { const n = nameTex(AV.name); u.tag.material.map = n.t; u.tag.material.needsUpdate = true; u.tag.scale.set(.09 * n.r, .09, 1); u.tag.visible = true; } else u.tag.visible = false;
+}
+const runner = makeRunner(); runner.visible = false; scene.add(runner); applyAv(runner);
 runner.userData.A2.add(new THREE.Object3D());
 const arc = ui.querySelector('#c3arc'), pvEl = ui.querySelector('.c3pv'), grabBtn = ui.querySelector('.c3grab'), hud = { water: ui.querySelector('.c3water') };
 function grab() {
@@ -560,6 +621,39 @@ function grab() {
   else say(Math.abs(RUN.km - st.k) >= .06 ? '還沒到補給桌' : `再往${st.s > 0 ? '右' : '左'}靠一點`, 1.2);
 }
 grabBtn.addEventListener('click', grab);
+const avP = ui.querySelector('.c3av');
+const hex = v => '#' + v.toString(16).padStart(6, '0');
+function drawAvUI() {
+  avP.querySelector('#avName').value = AV.name; avP.querySelector('#avBib').value = AV.bib;
+  avP.querySelectorAll('.sw').forEach(w => { const k = w.dataset.k; w.innerHTML = AV_OPT[k].map((v, i) => `<button type="button" data-i="${i}" class="${AV[k] === i ? 'on' : ''}" style="background:${v === null ? 'repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)' : hex(v)}" aria-label="${k} ${i + 1}">${v === null ? '無' : ''}</button>`).join(''); });
+  const hs = avP.querySelector('.c3seg2'); hs.innerHTML = HAIRS.map((n, i) => `<button type="button" data-i="${i}" class="${AV.hair === i ? 'on' : ''}">${n}</button>`).join('');
+}
+avP.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const k = b.parentElement.dataset.k; AV[k] = +b.dataset.i; saveAv(); applyAv(runner); drawAvUI(); });
+avP.querySelector('#avName').addEventListener('input', e => { AV.name = e.target.value.trim().slice(0, 10); saveAv(); applyAv(runner); });
+avP.querySelector('#avBib').addEventListener('input', e => { AV.bib = e.target.value.trim().slice(0, 6); saveAv(); applyAv(runner); });
+function openAv() { drawAvUI(); avP.hidden = false; RUN.hold = false; }
+function closeAv() { avP.hidden = true; try { localStorage.setItem('toybox.avseen', '1'); } catch (e) {} }
+// 拍照：把當下的 3D 畫面做成 1080×1920 限動圖
+let shotBlob = null;
+function snap() {
+  renderer.render(scene, camera); const src = renderer.domElement;
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
+  const sr = src.width / src.height, tr = W / H; let sw = src.width, sh = src.height, sx = 0, sy = 0; if (sr > tr) { sw = sh * tr; sx = (src.width - sw) / 2; } else { sh = sw / tr; sy = (src.height - sh) / 2; }
+  cx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  const F = (w, s) => `${w} ${s}px -apple-system,"SF Pro Display","PingFang TC","Noto Sans TC",sans-serif`;
+  const card = (x, y, w, h, r) => { cx.save(); cx.shadowColor = 'rgba(0,0,0,.18)'; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.fillStyle = 'rgba(255,255,255,.88)'; cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fill(); cx.restore(); };
+  card(60, 250, 960, 300, 44);
+  cx.fillStyle = '#E8452C'; cx.font = F(700, 34); cx.textBaseline = 'alphabetic'; cx.fillText(`台北馬 ${C.MODE === 'full' ? '全馬' : '半馬'} · 12.20`, 108, 322);
+  cx.fillStyle = '#1c1c1e'; cx.font = F(800, 132); cx.fillText(`${RUN.km.toFixed(2)}`, 100, 460); const kw = cx.measureText(`${RUN.km.toFixed(2)}`).width; cx.font = F(600, 44); cx.fillStyle = 'rgba(60,60,67,.6)'; cx.fillText('公里', 112 + kw, 460);
+  cx.font = F(600, 36); cx.fillStyle = 'rgba(60,60,67,.75)'; const pc = RUN.v > .01 ? `配速 ${fmtPace(40 / RUN.v)} /公里` : `目標配速 ${fmtPace(RUN.pace)} /公里`; cx.fillText(`${pc}${RUN.water ? `　補水 ${RUN.water}` : ''}`, 108, 515);
+  // 號碼布
+  cx.save(); cx.translate(780, 300); cx.rotate(.05); cx.shadowColor = 'rgba(0,0,0,.2)'; cx.shadowBlur = 16; cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(0, 0, 200, 150, 14); cx.fill(); cx.shadowColor = 'transparent'; cx.fillStyle = '#E8452C'; cx.beginPath(); cx.roundRect(0, 0, 200, 34, [14, 14, 0, 0]); cx.fill();
+  cx.fillStyle = '#fff'; cx.font = F(700, 20); cx.textAlign = 'center'; cx.fillText('TAIPEI 12.20', 100, 24); cx.fillStyle = '#111'; cx.font = F(800, AV.bib.length > 4 ? 52 : 66); cx.fillText(AV.bib || '', 100, 100); cx.font = F(700, 22); cx.fillText(AV.name || '', 100, 136); cx.restore(); cx.textAlign = 'left';
+  card(60, 1660, 960, 120, 40); cx.fillStyle = '#1c1c1e'; cx.font = F(700, 34); cx.fillText(AV.name ? `${AV.name} 在台北馬賽道上` : '我在台北馬賽道上', 104, 1716); cx.fillStyle = 'rgba(60,60,67,.6)'; cx.font = F(500, 26); cx.fillText('ZERO Running Crew · 台北馬玩具箱 · 非官方', 104, 1756);
+  cv.toBlob(b => { shotBlob = b; const box_ = ui.querySelector('.c3shot'); box_.querySelector('img').src = URL.createObjectURL(b); box_.querySelector('p').textContent = matchMedia('(pointer:coarse)').matches ? '按「儲存圖片」，或長按圖片存到相簿，再分享到限動。' : '按「儲存圖片」下載，再分享到限動。'; box_.hidden = false; }, 'image/png');
+  RUN.hold = false;
+}
+async function saveShot() { if (!shotBlob) return; const ok = await C.save(shotBlob, `台北馬賽道-${(AV.name || 'runner')}.png`); ui.querySelector('.c3shot p').textContent = ok === 'saved' ? '已儲存。' : ok === 'declined' ? '已取消。' : '請長按圖片儲存。'; }
 const cup = new THREE.Mesh(new THREE.CylinderGeometry(.032, .024, .07, 10), mat(0xffffff)); cup.position.set(0, -.15, .03); runner.userData.A2.add(cup); cup.visible = false;
 const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg'), paceEl = ui.querySelector('.c3pace'), camBtn = ui.querySelector('[data-a=cam]');
 let msgT = 0; const say = (t, s = 2.2) => { msgEl.textContent = t; msgEl.classList.add('on'); msgT = s; };
@@ -575,9 +669,10 @@ function startRun(i) {
   { const { p, dir } = at(RUN.km); runner.position.copy(p); runner.rotation.y = Math.atan2(dir.x, dir.z); camera.position.copy(p).addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); controls.target.copy(p).addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); camera.lookAt(controls.target); fly = null; }
   host.scrollIntoView({ block: 'center', behavior: 'smooth' });
   say(`從 ${C.PINS[i][1]} 出發`);
+  try { if (!localStorage.getItem('toybox.avseen')) setTimeout(openAv, 400); } catch (e) {}
 }
 function stopRun() {
-  grabBtn.hidden = true; RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
+  grabBtn.hidden = true; avP.hidden = true; ui.querySelector('.c3shot').hidden = true; RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
   pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); showP(pack, false);
   camera.fov = 32; camera.updateProjectionMatrix(); pinScale();
   flyTo(at(RUN.km).p, 26, .9, VIEW);
@@ -589,7 +684,7 @@ go.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); go.set
 const nudge = d => RUN.latT = THREE.MathUtils.clamp(RUN.latT + d, -.32, .32);
 ui.querySelector('[data-a=l]').addEventListener('pointerdown', () => nudge(-.15));
 ui.querySelector('[data-a=r]').addEventListener('pointerdown', () => nudge(.15));
-addEventListener('keydown', e => { if (!RUN.on) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); nudge(-.15); } if (e.code === 'ArrowRight') { e.preventDefault(); nudge(.15); } if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyE') grab(); if (e.code === 'Equal' || e.code === 'NumpadAdd') ui.querySelector('[data-a=fast]').click(); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ui.querySelector('[data-a=slow]').click(); if (e.code === 'Escape') stopRun(); });
+addEventListener('keydown', e => { if (!RUN.on || e.target.closest && e.target.closest('input')) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); nudge(-.15); } if (e.code === 'ArrowRight') { e.preventDefault(); nudge(.15); } if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyE') grab(); if (e.code === 'Equal' || e.code === 'NumpadAdd') ui.querySelector('[data-a=fast]').click(); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ui.querySelector('[data-a=slow]').click(); if (e.code === 'Escape') stopRun(); });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold(false); });
 
 // ---------- 迴圈 ----------
@@ -631,6 +726,8 @@ function loop() {
     u.torso.rotation.x = (.12 + fast * .16) * sp; u.headG.rotation.x = -(.08 + fast * .1) * sp;
     const bob = Math.abs(Math.sin(RUN.ph * Math.PI)) * (.03 + fast * .025) * sp; runner.position.y += bob;
     cup.visible = RUN.cupT > 0; if (RUN.cupT > 0) RUN.cupT -= dt;
+    const tl = u.hairs[1].userData.tail; if (tl) tl.rotation.z = Math.sin(RUN.ph * Math.PI) * .35 * sp;
+    u.tag.visible = !!AV.name && RUN.cam === 'third';
     // 身邊的人群
     pk.forEach((r, j) => { r.dk += (r.v * .12 - RUN.v) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; let k = RUN.km + r.dk; if (k < .02) k = .02 + (r.dk + .2) * .5; k = Math.min(FULL, k); const a = at(k); const ph = tAll * 9 * r.v + r.ph, sw2 = Math.sin(ph); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.cos(ph)) * .022, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z), { legs: sw2 * .8, arms: sw2 * .85, lean: .1 }); });
     flush(pack);

@@ -214,6 +214,21 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 .c3seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .c3title{pointer-events:auto}
 @media(max-width:880px){.c3pc{bottom:92px}.c3grab{bottom:160px;right:50%;transform:translateX(50%)}}
+.c3av{position:absolute;right:12px;top:12px;bottom:12px;width:min(340px,calc(100% - 24px));overflow:auto;pointer-events:auto;border-radius:20px;padding:14px 16px 18px;background:rgba(250,250,252,.9);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.22);display:grid;gap:12px;align-content:start;z-index:5}
+.c3av[hidden],.c3shot[hidden]{display:none}
+.c3avh{display:flex;justify-content:space-between;align-items:center}.c3avh b{font-size:20px}
+.c3done{border:0;border-radius:99px;background:#E8452C;color:#fff;font-weight:700;padding:8px 18px;font-size:15px}
+.c3f{display:grid;gap:6px}.c3f>span{font-size:13px;font-weight:600;color:rgba(60,60,67,.6)}
+.c3f input{font:inherit;font-size:17px;padding:10px 12px;border:0;border-radius:12px;background:rgba(120,120,128,.12);color:#1c1c1e;outline:none}
+.c3f input:focus{box-shadow:0 0 0 2px #E8452C}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.12);font-size:11px;color:#555;font-weight:700;padding:0}
+.sw button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #E8452C}
+.c3seg2{display:flex;background:rgba(120,120,128,.14);border-radius:9px;padding:2px}.c3seg2 button{flex:1;border:0;background:transparent;border-radius:7px;padding:7px 0;font-size:14px;font-weight:600;color:#1c1c1e}.c3seg2 button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.c3shot{position:absolute;inset:0;pointer-events:auto;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:6;padding:16px}
+.c3shotc{background:rgba(250,250,252,.95);border-radius:22px;padding:14px;display:grid;gap:10px;max-height:100%;width:min(360px,100%)}
+.c3shotc img{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#ddd}.c3shotc p{margin:0;font-size:13px;color:rgba(60,60,67,.7);text-align:center}
+.c3shotb{display:flex;gap:8px}.c3shotb button{flex:1;min-height:46px;border-radius:14px;font-size:16px;font-weight:700}.c3shotb button:not(.c3done){border:0;background:rgba(120,120,128,.14);color:#1c1c1e}
+@media(max-width:700px){.c3av{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72%;border-radius:22px 22px 0 0}}
 .run3d{width:100%;background:#E8452C;border-color:#E8452C;color:#fff}
 .c3title{display:none}
 .c3list{display:none}
@@ -889,7 +904,7 @@ window.MAPDRAW=()=>{const g=G();$("mapT").max=MATCH()?Math.ceil(g.T/60):Math.cei
 buildMap();scrub();
 $("mapIntro").textContent=MODE==="full"?"全馬 42.195 公里，從市民廣場跑到臺北田徑場。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。":"半馬 21.0975 公里，從市民廣場跑到南京東路四段。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。";
 document.querySelector(`input[name=crs][value=${MODE}]`).checked=true;document.querySelectorAll("input[name=crs]").forEach(r=>r.addEventListener("change",()=>COURSE.setMode(r.value)));
-window.COURSE={R,RIVER,PINS,raw,G,KM,MODE,CRS,DIST:CRS.dist,ELEV:CRS.elev,setMode:m=>{try{localStorage.setItem("toybox.course",JSON.stringify(m))}catch(e){}location.reload()},full:()=>{const on=document.body.classList.contains("full");if(on){location.hash="#map";try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}else{location.hash="#course";try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},list:()=>document.querySelector(".mside").classList.toggle("open"),pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
+window.COURSE={save:async(b,name)=>{if(dl){try{await dl.save({filename:name,data:b});return"saved"}catch(err){if(err&&err.code==="declined")return"declined"}}if(window.top===window.self&&!matchMedia("(pointer:coarse)").matches){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();return"saved"}return"press"},R,RIVER,PINS,raw,G,KM,MODE,CRS,DIST:CRS.dist,ELEV:CRS.elev,setMode:m=>{try{localStorage.setItem("toybox.course",JSON.stringify(m))}catch(e){}location.reload()},full:()=>{const on=document.body.classList.contains("full");if(on){location.hash="#map";try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}else{location.hash="#course";try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},list:()=>document.querySelector(".mside").classList.toggle("open"),pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
 $("msGo").addEventListener("click",()=>{if(sel<0||!window.COURSE3D)return;$("mapSheet").hidden=true;COURSE3D.run(sel)});
 document.addEventListener("course3d",()=>{const fb=document.querySelector(".c3fs");if(fb){const f=document.body.classList.contains("full");fb.classList.toggle("on",f);fb.title=f?"離開全螢幕":"全螢幕"};$("msGo").hidden=false;scrub();if(sel>=0)COURSE3D.focus(sel)});
 let tried3d=false;window.LOAD3D=()=>{if(tried3d)return;tried3d=true;const t=document.createElement("canvas");if(!(t.getContext("webgl2")||t.getContext("webgl")))return;import("./course3d.js").catch(e=>{console.warn("3D 載入失敗，改用平面地圖",e)})};
