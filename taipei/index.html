@@ -139,10 +139,68 @@ tr.mk td{font-weight:700;background:var(--ink);color:var(--bg)}
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:22px max(4vw,16px) 32px}
 @media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}.out{position:static}}
 @media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.bar nav{gap:12px}.bar .logo,.bar .sep{display:none}.bar nav a{font-size:10px;letter-spacing:.1em}}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:28px}
+#mapScroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-right:1px solid var(--line)}
+#map .wrap{max-width:1360px}
+#mapSvg svg{display:block;width:100%;height:auto}
+.mside{position:relative}
+#mapSvg .grid line{stroke:rgba(242,242,240,.035);stroke-width:1}
+#mapSvg .river{fill:none;stroke:#1b1b1b;stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
+#mapSvg .rlab{fill:rgba(242,242,240,.28);font-size:13px;letter-spacing:.3em;text-anchor:middle}
+#mapSvg .lmb{fill:#080808;stroke:rgba(242,242,240,.42);stroke-width:1;stroke-linejoin:round}
+#mapSvg .lm text{fill:rgba(242,242,240,.4);font-size:12px;letter-spacing:.12em}
+#mapSvg .rt0{fill:none;stroke:#080808;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+#mapSvg .rt{fill:none;stroke:rgba(242,242,240,.55);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1 6}
+#mapSvg .rtd{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+#mapSvg .pin{cursor:pointer;outline:none}
+#mapSvg .pin line{stroke:rgba(242,242,240,.5);stroke-width:1}
+#mapSvg .pin circle{fill:#080808;stroke:var(--ink);stroke-width:1.5;transition:fill .15s}
+#mapSvg .pin text{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.02em}
+#mapSvg .pin .pl{font-size:14px;font-weight:600;letter-spacing:.04em;paint-order:stroke;stroke:#080808;stroke-width:4px;opacity:.75}
+#mapSvg .pin:hover circle,#mapSvg .pin:focus-visible circle{fill:#222}
+#mapSvg .pin.on circle{fill:var(--ink)}#mapSvg .pin.on text{fill:#080808}#mapSvg .pin.on .pl{fill:var(--ink);opacity:1;font-size:16px}
+#me circle{fill:var(--ink)}#me .halo{fill:rgba(242,242,240,.16);animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{r:6;opacity:1}to{r:22;opacity:0}}
+@media(prefers-reduced-motion:reduce){#me .halo{animation:none}}
+.mside{display:grid;align-content:start}
+.mtime{padding:18px 20px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.mtime .row{display:flex;align-items:baseline;gap:14px}
+.mtime .ck{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.mtime .km{font-size:12px;letter-spacing:.16em;color:var(--mut)}
+.mtime input[type=range]{width:100%;accent-color:#F2F2F0;min-height:32px}
+.mtime small{font-size:12px;color:var(--mut)}
+#mapList{list-style:none;margin:0;padding:6px 0;max-height:520px;overflow:auto}
+#mapList button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px 1fr auto;gap:8px;width:100%;padding:11px 20px;font-size:15px;border-bottom:1px solid rgba(242,242,240,.06)}
+#mapList button b{font-size:10px;letter-spacing:.2em;color:var(--mut);font-weight:500;align-self:center}
+#mapList button em{font-style:normal;font-size:11px;letter-spacing:.14em;color:var(--mut);align-self:center}
+#mapList button:hover,#mapList button:focus-visible{background:rgba(242,242,240,.05)}
+#mapList button.on{background:var(--ink);color:var(--bg)}#mapList button.on b,#mapList button.on em{color:var(--bg)}
+.msheet{position:relative;padding:22px 20px 18px;display:grid;gap:14px;border-bottom:1px solid var(--line);background:#0e0e0e}
+.msheet[hidden]{display:none!important}
+.msheet .no{font-size:10px;letter-spacing:.3em;color:var(--mut)}
+.msheet h3{font-size:30px;margin:4px 0 0}
+.msheet .sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:4px}
+.msheet .cut{font-size:12px;font-weight:700;letter-spacing:.06em;background:var(--ink);color:var(--bg);padding:2px 8px}
+.msheet .blk{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}
+.msheet .blk .lb{margin:0}
+.msheet .blk p{margin:0;font-size:15px;line-height:1.7}
+.msheet .t{font-size:30px;font-weight:700;letter-spacing:-.02em;background:var(--ink);color:var(--bg);padding:0 8px;justify-self:start;display:inline-block}
+.msheet small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+.msheet a{color:var(--ink)}
+.msheet .x{position:absolute;right:10px;top:10px;all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;font-size:20px;opacity:.7}
+.msheet .x{position:absolute;right:10px;top:10px}
+.msheet .nav2{display:flex;gap:10px;justify-content:space-between}
+.msheet .nav2 button{font:inherit;font-size:12px;letter-spacing:.14em;min-height:40px;padding:6px 14px;background:transparent;color:var(--ink);border:1px solid rgba(242,242,240,.3);cursor:pointer}
+.mnote{font-size:12px;color:var(--mut);margin:14px 0 0;line-height:1.7}
+.mapcta{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:26px 0;text-decoration:none}
+.mapcta .no{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
+.mapcta h2{font-size:clamp(28px,4vw,44px);margin-top:10px}.mapcta p{margin:6px 0 0;color:var(--mut)}
+.mapcta span.ar{font-size:30px;opacity:.6;transition:transform .2s}.mapcta:hover span.ar{transform:translateX(6px)}
+@media(max-width:880px){#mapSvg svg{min-width:640px}.msheet:not([hidden]){position:fixed;z-index:40;left:8px;right:8px;bottom:8px;max-height:62vh;overflow:auto;border:1px solid rgba(242,242,240,.25);box-shadow:0 -10px 50px rgba(0,0,0,.8);background:#0e0e0e}.mapwrap{grid-template-columns:minmax(0,1fr)}#mapScroll{border-right:0;border-bottom:1px solid var(--line)}#mapList{max-height:none}}
 </style>
 </head>
 <body>
-<header class="bar"><a class="zl" href="/" aria-label="ZERO Running Crew 首頁"><img src="/logo/logo_white.png" alt="ZERO"></a><span class="sep"></span><a class="logo" href="#home">Taipei Marathon</a><nav aria-label="主要"><a href="#run" data-k="run">我要跑</a><a href="#cheer" data-k="cheer">我來加油</a></nav></header>
+<header class="bar"><a class="zl" href="/" aria-label="ZERO Running Crew 首頁"><img src="/logo/logo_white.png" alt="ZERO"></a><span class="sep"></span><a class="logo" href="#home">Taipei Marathon</a><nav aria-label="主要"><a href="#run" data-k="run">我要跑</a><a href="#cheer" data-k="cheer">我來加油</a><a href="#map" data-k="map">賽道</a></nav></header>
 
 <main>
 <!-- ============ 首頁 ============ -->
@@ -159,6 +217,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 <a class="door" href="#cheer"><span class="no">02 · Supporter</span><h2>我來加油</h2>
 <ol><li>他幾點經過你站的地方</li><li>應援牌</li><li>應援號碼布</li></ol></a>
 </div>
+<a class="mapcta" href="#map"><div><span class="no">03 · Course</span><h2>賽道地圖</h2><p>15 個點，看每一段怎麼跑、你幾點會到、親友去哪裡加油。</p></div><span class="ar">→</span></a>
 </div></section>
 
 <!-- ============ 共用樣式 ============ -->
@@ -328,6 +387,28 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 </div>
 </div>
 </div></section>
+<!-- ============ 賽道地圖 ============ -->
+<section class="page" id="map" hidden><div class="wrap">
+<div class="phead"><h1>賽道地圖</h1><p>全馬 42.195 公里，從市民廣場跑到臺北田徑場。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。</p></div>
+<div class="mapwrap">
+<div id="mapScroll"><div id="mapSvg"></div></div>
+<div class="mside">
+<div class="msheet" id="mapSheet" hidden role="dialog" aria-labelledby="msT">
+<button class="x" type="button" id="msX" aria-label="關閉">×</button>
+<div><span class="no" id="msNo"></span><h3 id="msT"></h3><div class="sub"><span id="msS"></span><span class="cut" id="msCut" hidden></span></div></div>
+<div class="blk"><span class="lb">跑者攻略 · Runner</span><p id="msRun"></p></div>
+<div class="blk"><span class="lb">你預計經過 · Your ETA</span><p id="msEta"></p></div>
+<div class="blk"><span class="lb">親友加油 · Supporter</span><p id="msCheer"></p></div>
+<div class="nav2"><button type="button" id="msPrev">← 上一點</button><button type="button" id="msNext">下一點 →</button></div>
+</div>
+<div class="mtime"><span class="lb">時間 · Time</span><div class="row"><span class="ck" id="mapClock">06:30</span><span class="km" id="mapKm"></span></div><input type="range" id="mapT" min="0" max="330" step="1" value="0" aria-label="拖曳看各時間你跑到哪裡"><small id="mapPace"></small></div>
+<ol id="mapList" aria-label="賽道點位清單"></ol>
+</div>
+</div>
+<p class="mnote">示意圖，不按實際比例。公里數是大約位置；大會沿線約每 2.5～3 公里設一個補給站，10K 前以水為主，之後水站和有食物的補給站交錯。關門時間、補給位置和交通管制請以臺北馬拉松官網公告為準。</p>
+</div>
+
+</section>
 </main>
 <footer><span>由 <a href="/">ZERO Running Crew</a> 製作的非官方小工具，與賽事主辦單位無關。資料和照片只在你的瀏覽器裡處理，不會上傳。</span></footer>
 
@@ -600,6 +681,115 @@ function drawBib(){const K="#111",MU="#666",cv=$("cvN"),cx=cv.getContext("2d"),W
  [[100,250],[Wd-100,250],[100,H-100],[Wd-100,H-100]].forEach(([x,y])=>{cx.fillStyle="#080808";cx.beginPath();cx.arc(x,y,13,0,7);cx.fill()});cx.textAlign="left"}
 $("bf").addEventListener("input",drawBib);
 
+// ================= 賽道地圖 =================
+{
+const R=[[25.0375,121.5645],[25.0381,121.5590],[25.0383,121.5490],[25.0379,121.5350],[25.0376,121.5240],[25.0393,121.5188],[25.0352,121.5193],[25.0350,121.5226],[25.0307,121.5229],[25.0315,121.5130],[25.0324,121.5076],[25.0455,121.5084],[25.0461,121.5131],[25.0405,121.5131],[25.0398,121.5182],[25.0450,121.5200],[25.0525,121.5221],[25.0625,121.5225],[25.0712,121.5226],[25.0785,121.5246],[25.0812,121.5300],[25.0821,121.5430],[25.0812,121.5560],[25.0782,121.5640],[25.0722,121.5760],[25.0662,121.5880],[25.0592,121.6050],[25.0578,121.6165],[25.0560,121.6112],[25.0588,121.6002],[25.0561,121.5882],[25.0601,121.5762],[25.0690,121.5642],[25.0742,121.5522],[25.0700,121.5632],[25.0622,121.5700],[25.0560,121.5672],[25.0519,121.5661],[25.0511,121.5560],[25.0496,121.5527]];
+const RIVER=[[25.0548,121.6230],[25.0575,121.6090],[25.0603,121.5995],[25.0574,121.5895],[25.0590,121.5800],[25.0628,121.5720],[25.0705,121.5650],[25.0762,121.5530],[25.0778,121.5400],[25.0748,121.5280],[25.0722,121.5225],[25.0700,121.5150]];
+const LM=[["台北101",25.0336,121.5648,.10,.10,120,"tower"],["市政府",25.0378,121.5622,.28,.16,22,"box"],["中正紀念堂",25.0347,121.5216,.16,.16,30,"roof"],["總統府",25.0400,121.5117,.30,.14,20,"tower2"],["圓山大飯店",25.0793,121.5262,.24,.12,26,"roof"],["美麗華",25.0836,121.5577,.20,.14,14,"wheel"],["臺北田徑場",25.0489,121.5517,.30,.22,4,"track"],["小巨蛋",25.0516,121.5497,.18,.16,12,"box"]];
+// [km, 名稱, 一句, 跑者攻略, 親友加油, 關門]
+const PINS=[
+[0,"市民廣場","起點",
+"全馬 06:30 鳴槍，後面分區的人要過幾分鐘才會過起跑線。前 1 公里人很多，別急著鑽來鑽去，順著人潮先找到節奏。",
+"捷運市政府站或台北101/世貿站。起跑區只有跑者能進，親友在仁愛路沿線比較好找人。",""],
+[3,"仁愛路","林蔭直線",
+"又平又寬，是全場最容易跑太快的地方。前 5 公里比目標配速慢 5～10 秒，後面才有本錢。",
+"捷運國父紀念館站、忠孝敦化站，往南走到仁愛路。分隔島兩側都有人，記得先講好站哪一邊。",""],
+[7,"中正紀念堂","連續轉彎",
+"中山南路、信義路、杭州南路、愛國東路，一段裡面轉好幾個彎。跑轉彎內側可以省下不少距離。",
+"捷運中正紀念堂站，出站就在賽道旁。",""],
+[9,"中華路","西門町北上",
+"從愛國西路轉進中華路一段往北，接忠孝西路、重慶南路。路面平，穩穩跑就好。",
+"捷運小南門站或西門站。",""],
+[10,"景福門","第一個關門點",
+"凱達格蘭大道接中山南路，大約 10 公里處，要在 07:48 前通過。照 5:30 內完賽的配速跑，這裡很寬裕。",
+"捷運臺大醫院站，凱道兩側視野開闊，很好拍照。","約 10K · 07:48"],
+[13,"中山北路","長直線",
+"中山北路一到三段，一條長直線往北，兩旁有樹。跑在路中間的人最多，靠邊一點比較不會被擋。",
+"捷運中山站、雙連站、民權西路站都能走到，是親友最好安排的一段。",""],
+[15,"中山橋","過河小坡",
+"過基隆河的橋會有一個小上坡，縮小步伐、維持呼吸節奏，下坡再把速度放回來。",
+"捷運圓山站，美術館這一側。",""],
+[18,"大直","北安路、明水路",
+"從中山北路四段右轉北安路，接明水路、樂群一路。轉彎多，剛過半程前，是補給和檢查身體的好時機。",
+"捷運劍南路站，美麗華附近。",""],
+[20.4,"堤頂大道","第二個關門點",
+"約 20.4 公里處，要在 09:09 前通過。半馬的人從這一帶分開往麥帥一橋、南京東路終點。",
+"捷運港墘站往堤頂大道走。","約 20.4K · 09:09"],
+[23,"環東高架","全場最大爬坡",
+"從匝道爬上環東高架，是全馬最明顯的上坡，高架上風也大。上坡縮小步伐、別追配速，掉的時間在平路慢慢補。",
+"高架上禁止行人進入，親友沒辦法在這段加油。",""],
+[26.8,"經貿一路","折返點",
+"下匝道到南港經貿一路折返，關門時間 09:59。折返時看得到對向的跑者，可以找找認識的人互相打氣。",
+"捷運南港軟體園區站。","約 26.8K · 09:59"],
+[31,"南湖、成美河濱","撞牆區開始",
+"從疏散門下到左岸河濱，進出都有短坡。河濱沒有遮蔽、加油的人也少，把剩下的路切成一公里一公里來跑。",
+"河濱公園不好到，建議改去觀山或迎風河濱。",""],
+[35.5,"迎風河濱","河濱折返",
+"沿河濱往西到迎風河濱，再折回觀山河濱。這段最需要親友，聽到加油聲記得揮手。",
+"從塔悠路一帶的疏散門走進河濱，比捷運站近。早點到，河濱裡面要走一段。",""],
+[40,"塔悠路、南京東路","最後兩公里",
+"從塔悠疏散門出來有一段短坡，接塔悠路、南京東路往西。剩兩公里，可以開始收回留下來的力氣。",
+"捷運南京三民站，或往西到台北小巨蛋站。",""],
+[42.195,"臺北田徑場","終點",
+"轉進田徑場就是最後一圈的跑道，衝線時抬頭，留給鏡頭。全馬限時 5 小時 30 分，12:00 關門。",
+"捷運台北小巨蛋站。終點區有管制，在南京東路沿線等，跑完再約地方見面。","42.195K · 12:00"]
+];
+const RAD=0.52,SQ=0.74,SC=78;
+const raw=([la,lo])=>{const x=(lo-121.565)*101,y=(la-25.055)*111;return[x*Math.cos(RAD)-y*Math.sin(RAD),x*Math.sin(RAD)+y*Math.cos(RAD)]};
+const all=R.concat(RIVER).map(raw);const minX=Math.min(...all.map(p=>p[0])),maxX=Math.max(...all.map(p=>p[0])),minY=Math.min(...all.map(p=>p[1])),maxY=Math.max(...all.map(p=>p[1]));
+const PAD=90;const VW=(maxX-minX)*SC+PAD*2,VH=(maxY-minY)*SC*SQ+PAD*2+60;
+const S=([la,lo])=>{const[a,b]=raw([la,lo]);return[(a-minX)*SC+PAD,(maxY-b)*SC*SQ+PAD+60]};
+const SG=([a,b])=>[(a-minX)*SC+PAD,(maxY-b)*SC*SQ+PAD+60];
+const RP=R.map(S);const seg=[0];for(let i=1;i<RP.length;i++)seg.push(seg[i-1]+Math.hypot(RP[i][0]-RP[i-1][0],RP[i][1]-RP[i-1][1]));const LEN=seg[seg.length-1];
+function at(km){const d=Math.max(0,Math.min(1,km/42.195))*LEN;let i=1;while(i<seg.length-1&&seg[i]<d)i++;const t=(d-seg[i-1])/(seg[i]-seg[i-1]||1);return[RP[i-1][0]+(RP[i][0]-RP[i-1][0])*t,RP[i-1][1]+(RP[i][1]-RP[i-1][1])*t]}
+const pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+function box(la,lo,w,d,h){const c=raw([la,lo]);const g=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>SG([c[0]+u,c[1]+v]));const t=g.map(([x,y])=>[x,y-h]);
+ return `<polygon points="${pts([g[0],g[1],t[1],t[0]])}"/><polygon points="${pts([g[1],g[2],t[2],t[1]])}"/><polygon points="${pts([g[2],g[3],t[3],t[2]])}"/><polygon points="${pts([g[3],g[0],t[0],t[3]])}"/><polygon points="${pts(t)}"/>`}
+function lm([n,la,lo,w,d,h,k]){const[x,y]=S([la,lo]);let s="";
+ if(k==="track"){s=`<ellipse cx="${x}" cy="${y}" rx="${w*SC}" ry="${d*SC*SQ}"/><ellipse cx="${x}" cy="${y}" rx="${w*SC*.72}" ry="${d*SC*SQ*.62}"/>`}
+ else if(k==="wheel"){s=box(la,lo,w,d,h)+`<circle cx="${x+6}" cy="${y-h-26}" r="26"/><line x1="${x+6}" y1="${y-h-26}" x2="${x+6}" y2="${y-h}"/>`}
+ else{s=box(la,lo,w,d,h);if(k==="roof"){s+=`<polyline points="${x-w*SC*.9},${y-h-4} ${x},${y-h-26} ${x+w*SC*.9},${y-h-4}"/>`}if(k==="tower2"){s+=box(la,lo,w*.18,d*.3,h+34)}if(k==="tower"){s+=`<line x1="${x}" y1="${y-h}" x2="${x}" y2="${y-h-22}"/>`}}
+ return `<g class="lm"><g class="lmb">${s}</g><text x="${x}" y="${y+16}" text-anchor="middle">${n}</text></g>`}
+function buildMap(){
+ let h=`<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" role="img" aria-label="台北馬全馬賽道示意圖">`;
+ h+=`<polyline class="river" points="${pts(RIVER.map(S))}"/><text class="rlab" x="${S([25.0768,121.5465])[0]}" y="${S([25.0768,121.5465])[1]-18}">基隆河</text>`;
+ h+=LM.slice().sort((a,b)=>S([a[1],a[2]])[1]-S([b[1],b[2]])[1]).map(lm).join("");
+ h+=`<polyline class="rt0" points="${pts(RP)}"/><polyline class="rt" points="${pts(RP)}"/><polyline class="rtd" id="rtDone" points=""/>`;
+ h+=PINS.map((p,i)=>{const[x,y]=at(p[0]);return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="${String(i+1).padStart(2,"0")} ${p[1]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line x1="0" y1="0" x2="0" y2="-26"/><circle cy="-40" r="15"/><text y="-36" text-anchor="middle">${String(i+1).padStart(2,"0")}</text><text class="pl" x="21" y="-36">${p[1]}</text></g>`}).join("");
+ h+=`<g id="me" hidden><circle r="16" class="halo"/><circle r="6"/></g></svg>`;
+ $("mapSvg").innerHTML=h;
+ $("mapList").innerHTML=PINS.map((p,i)=>`<li><button type="button" data-i="${i}"><b>${String(i+1).padStart(2,"0")}</b><span>${p[1]}</span><em>${p[0]===42.195?"42.2":p[0]}K</em></button></li>`).join("");
+}
+let sel=-1;
+const START=()=>G().D>30?6.5*3600:7*3600;
+const clock=s=>{s=Math.round(s/60)*60;return `${String(Math.floor(s/3600)%24).padStart(2,"0")}:${String(Math.floor(s%3600/60)).padStart(2,"0")}`};
+function pick(i,scroll){sel=i;const p=PINS[i],g=G();document.querySelectorAll("#mapSvg .pin").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));document.querySelectorAll("#mapList button").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));
+ let eta;if(!g.T)eta=`<a href="#run-setup">先設定你的目標成績</a>，這裡就會算出你幾點經過。`;else if(p[0]>g.D+.01)eta=`你選的是半馬，這一段只有全馬會跑。`;else{const e=p[0]*g.avg;eta=`<span class="t">${clock(START()+e*.98)}–${clock(START()+e*1.04)}</span><small>${g.name||"你"}的目標 ${ft(g.T)}，這裡大約跑了 ${ft(e)}，從 ${clock(START())} 起跑算起。</small>`}
+ $("msNo").textContent=`POINT ${String(i+1).padStart(2,"0")} · ${p[0]===42.195?"42.195":"約 "+p[0]} K`;$("msT").textContent=p[1];$("msS").textContent=p[2];
+ $("msCut").hidden=!p[5];$("msCut").textContent=p[5]?`關門 ${p[5]}`:"";
+ $("msRun").textContent=p[3];$("msEta").innerHTML=eta;$("msCheer").textContent=p[4];
+ $("mapSheet").hidden=false;
+ if(scroll&&matchMedia('(max-width:880px)').matches)$("mapScroll").scrollIntoView({block:"start",behavior:"smooth"});
+ if(scroll){const el=document.querySelector(`#mapSvg .pin[data-i="${i}"]`),sc=$("mapScroll");if(el&&sc.scrollWidth>sc.clientWidth){const r=el.getBoundingClientRect(),b=sc.getBoundingClientRect();sc.scrollBy({left:r.left-b.left-b.width/2,behavior:"smooth"})}}
+ save("mapPin",i)}
+$("mapSvg").addEventListener("click",e=>{const g=e.target.closest(".pin");if(g)pick(+g.dataset.i,false)});
+$("mapSvg").addEventListener("keydown",e=>{const g=e.target.closest(".pin");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(+g.dataset.i,false)}});
+$("mapList").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pick(+b.dataset.i,true)});
+$("msX").addEventListener("click",()=>{$("mapSheet").hidden=true;sel=-1;document.querySelectorAll("#mapSvg .pin.on,#mapList .on").forEach(e=>e.classList.remove("on"))});
+$("msPrev").addEventListener("click",()=>pick((sel+PINS.length-1)%PINS.length,true));
+$("msNext").addEventListener("click",()=>pick((sel+1)%PINS.length,true));
+// 時間軸
+function scrub(){const g=G(),m=+$("mapT").value,avg=g.T?g.avg:360,D=g.T?g.D:42.195;const km=Math.min(D,m*60/avg);
+ const me=$("me");me.hidden=m===0&&false;const[x,y]=at(km);me.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);me.hidden=false;
+ const d=km/42.195*LEN;const done=[];for(let i=0;i<RP.length;i++){if(seg[i]<=d)done.push(RP[i]);else break}done.push([x,y]);$("rtDone").setAttribute("points",pts(done));
+ $("mapClock").textContent=clock(START()+m*60);$("mapKm").textContent=km>=D-.01?(D>30?"抵達終點":"半馬抵達終點"):`約 ${km.toFixed(1)} K`;
+ $("mapPace").textContent=g.T?`依你的目標 ${ft(g.T)}`:`示範配速 6'00"/km，設定目標後改用你的配速`}
+$("mapT").addEventListener("input",scrub);
+window.MAPDRAW=()=>{const g=G();$("mapT").max=g.T?Math.ceil(g.T/60):330;if(+$("mapT").value>+$("mapT").max)$("mapT").value=$("mapT").max;scrub()};
+buildMap();scrub();
+const last=load("mapPin",-1);if(last>=0)pick(last,false);
+}
+
 // ================= 賽道進度條與路由 =================
 const STEPS=[["setup","設定"],["fortune","抽籤"],["pace","配速手環"],["kit","裝備清單"],["live","賽中換算"],["done","完賽總結"]];
 function recStep(){if(!G().T)return"setup";if(dayDiff===0)return"live";if(dayDiff<0)return"done";if(dayDiff<=1)return"kit";return doneSteps.includes("fortune")?(doneSteps.includes("pace")?"kit":"pace"):"fortune"}
@@ -607,11 +797,12 @@ function drawTrack(cur){cur=cur||curStep;const rec=recStep();$("trackList").inne
 let curStep="setup";
 const RUNREDRAW={setup:drawSetup,fortune:drawLot,pace:renderPace,kit:drawKit,live:liveUI,done:()=>{vsText();renderQuiz()}};
 function route(){let h=(location.hash||"#home").slice(1);const legacy={fortune:"run-fortune",pace:"run-pace",kit:"run-kit",live:"run-live",type:"run-done",sign:"cheer",bib:"cheer"};if(legacy[h])h=legacy[h];
- let page=h==="cheer"?"cheer":h.startsWith("run")?"run":"home";
- ["home","run","cheer"].forEach(p=>$(p).hidden=p!==page);document.querySelectorAll(".bar nav a").forEach(a=>a.dataset.k===page?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ let page=h==="cheer"?"cheer":h==="map"?"map":h.startsWith("run")?"run":"home";
+ ["home","run","cheer","map"].forEach(p=>$(p).hidden=p!==page);document.querySelectorAll(".bar nav a").forEach(a=>a.dataset.k===page?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(page==="run"){curStep=h==="run"?recStep():h.slice(4);if(!STEPS.some(s=>s[0]===curStep))curStep="setup";document.querySelectorAll(".step").forEach(s=>s.hidden=s.dataset.step!==curStep);drawTrack(curStep);RUNREDRAW[curStep]();
   const cp=$("track").querySelector('[aria-current="step"]');if(cp)$("track").scrollLeft=cp.offsetLeft-40}
  if(page==="cheer"){eta()}
+ if(page==="map"&&window.MAPDRAW)MAPDRAW();if(page!=="map")$("mapSheet").hidden=true;
  if(page==="home")homeToday();window.scrollTo(0,0)}
 function homeToday(){const r=recStep(),lab={setup:"從這裡開始：設定目標",fortune:"今天可以做：抽一支籤",pace:"今天可以做：配速手環",kit:"今天可以做：裝備清單",live:"今天比賽：打開賽中換算",done:"跑完了：完賽總結"}[r];$("todayRun").textContent=lab;}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-next]");if(n){location.hash="#run-"+n.dataset.next}});
