@@ -674,10 +674,10 @@ function showFin() {
 }
 const ft = s2 => { s2 = Math.round(s2); const h = Math.floor(s2 / 3600), m = Math.floor(s2 % 3600 / 60), c = s2 % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(c).padStart(2, '0')}` : `${m}:${String(c).padStart(2, '0')}`; };
 const arc = ui.querySelector('#c3arc'), pvEl = ui.querySelector('.c3pv'), grabBtn = ui.querySelector('.c3grab'), hud = { water: ui.querySelector('.c3water') };
+function doGrab(st) { RUN.gotAt = st; RUN.wantWater = null; RUN.water++; RUN.cupT = 3.5; RUN.en = Math.min(100, RUN.en + 25); AU.fx('water'); const c = st.cups.find(c => c.visible); if (c) c.visible = false; say('拿到水了！體力 +25', 1.6); grabBtn.hidden = true; }
 function grab() {
   const st = RUN.curSup; if (!RUN.on || !st || RUN.gotAt === st) return;
-  if (Math.abs(RUN.lat - .28 * st.s) < .14 && Math.abs(RUN.km - st.k) < .06) { RUN.gotAt = st; RUN.water++; RUN.cupT = 3.5; RUN.en = Math.min(100, RUN.en + 25); AU.fx('water'); const c = st.cups.find(c => c.visible); if (c) c.visible = false; hud.water.textContent = `補水 ${RUN.water}`; say('拿到水了！體力 +25', 1.6); grabBtn.hidden = true; }
-  else say(Math.abs(RUN.km - st.k) >= .06 ? '還沒到補給桌' : `再往${st.s > 0 ? '右' : '左'}靠一點`, 1.2);
+  RUN.wantWater = st; RUN.latT = .3 * st.s; grabBtn.classList.add('ok'); say(`往${st.s > 0 ? '右' : '左'}邊補給桌靠過去`, 1.2);
 }
 grabBtn.addEventListener('click', grab);
 const avP = ui.querySelector('.c3av');
@@ -922,10 +922,15 @@ function loop() {
     const ni = C.PINS.findIndex(q => q[0] > RUN.km + .01);
     nextEl.textContent = ni >= 0 ? `下一站 ${C.PINS[ni][1]} · 還有 ${(C.PINS[ni][0] - RUN.km).toFixed(1)} K` : '';
     const pi = C.PINS.findIndex(q => Math.abs(q[0] - RUN.km) < .05); if (pi >= 0 && pi !== RUN.last) { RUN.last = pi; say(`${C.PINS[pi][1]}　${C.PINS[pi][2]}`); C.pick(pi, true); }
-    const st = SUP.find(q => RUN.km > q.k - .22 && RUN.km < q.k + .03);
+    const st = SUP.find(q => RUN.km > q.k - .3 && RUN.km < q.k + .06);
     if (st && RUN.supNear !== st) { RUN.supNear = st; say(`前方補給站在${st.s > 0 ? '右' : '左'}邊，靠過去拿水`, 2.4); }
     grabBtn.hidden = !st || RUN.gotAt === st; RUN.curSup = st;
-    if (st) grabBtn.classList.toggle('ok', Math.abs(RUN.lat - .28 * st.s) < .14 && Math.abs(RUN.km - st.k) < .06);
+    if (st && RUN.gotAt !== st) {
+      const sideOk = RUN.lat * st.s > .16 || RUN.wantWater === st;
+      grabBtn.classList.toggle('ok', sideOk);
+      if (sideOk && Math.abs(RUN.km - st.k) < .05) { if (RUN.lat * st.s < .16) RUN.lat = .3 * st.s; doGrab(st); }
+    }
+    if (RUN.wantWater && RUN.km > RUN.wantWater.k + .06 && RUN.gotAt !== RUN.wantWater) { RUN.wantWater = null; say('錯過了，下一站再拿', 1.4); }
     // 擊掌：靠邊經過揮手的加油群眾
     let near = 0;
     for (const f of FANS) { const dk = f.k - RUN.km; if (dk < -.05 || dk > .35) { if (dk < -.3) f.hi5 = false; continue; } near++;
