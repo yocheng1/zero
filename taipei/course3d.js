@@ -563,7 +563,7 @@ ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · ${C.MO
 box.appendChild(ui);
 ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list();
   if (a === 'm-full' && C.MODE !== 'full') C.setMode('full'); if (a === 'm-half' && C.MODE !== 'half') C.setMode('half');
-  if (a === 'snd') { AU.init(); AU.set(!AU.on); sndBtn(); } if (a === 'again') { finP.hidden = true; startRun(RUN.startPin || 0); } if (a === 'finshot') snap(); if (a === 'finx') { finP.hidden = true; stopRun(); }
+  if (a === 'snd') { AU.init(); AU.set(!AU.on); sndBtn(); } if (a === 'again') { finP.hidden = true; startRun(RUN.startPin || 0); } if (a === 'finshot') snap(); { const ph = e.target.closest('[data-ph]'); if (ph) openPhoto(+ph.dataset.ph); } if (a === 'finx') { finP.hidden = true; stopRun(); }
   if (a === 'me') openAv(); if (a === 'avdone') closeAv(); if (a === 'shot') snap(); if (a === 'shotx') ui.querySelector('.c3shot').hidden = true; if (a === 'shotsave') saveShot();
   if (a === 'fast' || a === 'slow') { RUN.paceSet = 1; RUN.pace = THREE.MathUtils.clamp(RUN.pace + (a === 'fast' ? -5 : 5), 150, 480); pvEl.textContent = fmtPace(RUN.pace); if (RUN.pace === 150) say('最快 2\'30" /公里', 1.4); }
 });
@@ -684,6 +684,8 @@ function applyAv(r, AV = AVG()) {
 const runner = makeRunner(); runner.visible = false; scene.add(runner); applyAv(runner); runner.scale.setScalar(1.75); runner.userData.tag.position.y = .7;
 runner.userData.A2.add(new THREE.Object3D());
 const enEl = ui.querySelector('.c3en i'), finP = ui.querySelector('.c3fin');
+const introEl = document.createElement('div'); introEl.className = 'c3intro'; introEl.hidden = true; introEl.innerHTML = '<span>2026.12.20 · 台北馬拉松賽道</span><b></b><small>點一下略過</small>'; ui.appendChild(introEl);
+box.addEventListener('pointerdown', () => { if (RUN.intro) RUN.intro.t0 = Math.min(RUN.intro.t0, performance.now() - (RUN.intro.dur - .9) * 1000); }, true);
 const ghostEl = document.createElement('span'); ghostEl.className = 'c3ghost'; ui.querySelector('.c3stat').appendChild(ghostEl);
 const scEl = document.createElement('span'); scEl.className = 'c3score'; ui.querySelector('.c3hud').appendChild(scEl);
 const chEl = document.createElement('div'); chEl.className = 'c3chal'; chEl.hidden = true; ui.querySelector('.c3run').appendChild(chEl);
@@ -692,16 +694,27 @@ function saveGhost() { try { if (RUN.trace && RUN.trace.length > 20 && RUN.km - 
 function sndBtn() { const b = ui.querySelector('.c3snd'); if (b) b.classList.toggle('off', !AU.on); }
 function showFin() {
   if (!RUN.on) return; const dist = RUN.km - RUN.startKm, full = RUN.startKm < .01;
-  finP.replaceChildren(); const h = document.createElement('div'); h.className = 'c3medal'; h.textContent = full ? (C.MODE === 'full' ? '42.195' : '21.0975') : dist.toFixed(1); finP.appendChild(h);
-  const sc = document.createElement('div'); sc.className = 'c3finsc'; sc.textContent = `${scoreOf()} 分`; finP.appendChild(sc);
-  const t = document.createElement('b'); t.className = 'c3fint'; t.textContent = full ? `${C.MODE === 'full' ? '全馬' : '半馬'}完賽！` : `跑完 ${dist.toFixed(1)} 公里！`; finP.appendChild(t);
-  const st = document.createElement('div'); st.className = 'c3stats'; [[ft(RUN.realT), '換算時間'], [RUN.best < 9000 ? fmtPace(RUN.best) : '—', '最快配速'], [RUN.hi, '擊掌'], [RUN.hugs, '抱抱'], [RUN.water + RUN.gels, '補給'], [`${RUN.perfect}/${RUN.shots}`, '完美照'], [`${RUN.letters}/4`, 'ZERO 字母'], [RUN.chal, '衝刺挑戰']].forEach(([v, l]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s2 = document.createElement('span'); s2.textContent = l; d.append(b, s2); st.appendChild(d); }); finP.appendChild(st);
-  if (RUN.splits.length >= 2) { const sp = document.createElement('div'); sp.className = 'c3splits'; const mx = Math.max(...RUN.splits.map(x => x[1])), mn = Math.min(...RUN.splits.map(x => x[1]));
-    RUN.splits.forEach(([k, v]) => { const b = document.createElement('i'); b.style.height = `${30 + (mx === mn ? 50 : (mx - v) / (mx - mn) * 50)}%`; b.title = `${k}K ${fmtPace(v)}`; sp.appendChild(b); }); const cap = document.createElement('small'); cap.textContent = '每公里配速（越高越快）'; finP.appendChild(sp); finP.appendChild(cap);
-    if (RUN.splits.length >= 4) { const h2 = Math.floor(RUN.splits.length / 2), a1 = RUN.splits.slice(0, h2).reduce((a, x) => a + x[1], 0) / h2, a2 = RUN.splits.slice(h2).reduce((a, x) => a + x[1], 0) / (RUN.splits.length - h2); const ad = document.createElement('p'); ad.className = 'c3adv'; const pct = Math.round((a2 - a1) / a1 * 100);
-      ad.textContent = pct <= 0 ? `後半段比前半段快，是漂亮的負分段。正式比賽也可以這樣分配。` : pct <= 4 ? `前後半段很平均（後半慢 ${pct}%），配速控制得不錯。` : `後半段掉速 ${pct}%。正式比賽前段可以再保守一點，把力氣留到後面。`; finP.appendChild(ad); } }
-  if (ALBUM.length) { const al = document.createElement('div'); al.className = 'c3album'; ALBUM.forEach(u2 => { const im = document.createElement('img'); im.src = u2; im.alt = '攝影師拍的照片'; al.appendChild(im); }); finP.appendChild(al); }
-  const bt = document.createElement('div'); bt.className = 'c3shotb'; [['finshot', '分享', 'c3done'], ['again', '再跑一次', ''], ['finx', '回到地圖', '']].forEach(([a, l, c]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = a; b.textContent = l; if (c) b.className = c; bt.appendChild(b); }); finP.appendChild(bt);
+  finP.replaceChildren(); const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const label = full ? `${C.MODE === 'full' ? '全馬' : '半馬'}完賽` : `跑完 ${dist.toFixed(1)} 公里`;
+  const hero = el('div', 'c3hero' + (ALBUM.length ? '' : ' nop'));
+  if (ALBUM.length) { const best = ALBUM.filter(a => a.p).pop() || ALBUM[ALBUM.length - 1]; const im = el('img'); im.src = best.u; im.alt = '攝影師拍到的完賽照'; hero.appendChild(im); }
+  const ho = el('div', 'c3heroo'); const md = el('div', 'c3medal', full ? (C.MODE === 'full' ? '42K' : '21K') : dist.toFixed(1)); ho.append(md);
+  const hb = el('div', 'c3herot'); hb.append(el('span', '', `2026 台北馬拉松 · ${AV.name || '跑者'} #${AV.bib || ''}`), el('b', '', label + '！')); ho.append(hb); hero.appendChild(ho); finP.appendChild(hero);
+  const avg = dist > .05 ? RUN.realT / dist : 0;
+  const big = el('div', 'c3big'); big.append(el('small', '', '換算完賽時間'), el('b', '', ft(RUN.realT)), el('span', '', `${(full ? FULL : dist).toFixed(C.MODE === 'full' ? 3 : 2)} 公里 · ${scoreOf()} 分`)); finP.appendChild(big);
+  const st = el('div', 'c3stats'); [[avg ? fmtPace(avg) : '—', '平均配速'], [RUN.best < 9000 ? fmtPace(RUN.best) : '—', '最快配速'], [RUN.water + RUN.gels, '補給']].forEach(([v, l]) => { const d = el('div'); d.append(el('b', '', v), el('span', '', l)); st.appendChild(d); }); finP.appendChild(st);
+  const ch = el('div', 'c3chips'); [['擊掌', RUN.hi], ['抱抱', RUN.hugs], ['完美照', `${RUN.perfect}/${RUN.shots}`], ['ZERO 字母', `${RUN.letters}/4`], ['衝刺挑戰', RUN.chal]].forEach(([l, v]) => { const c = el('span', String(v).startsWith('0') ? 'z' : '', `${l} `); c.appendChild(el('b', '', v)); ch.appendChild(c); }); finP.appendChild(ch);
+  if (RUN.splits.length >= 2) { const sec = el('div', 'c3sec'); const hd = el('div', 'c3sech'); const mn = Math.min(...RUN.splits.map(x => x[1])), mx = Math.max(...RUN.splits.map(x => x[1]));
+    hd.append(el('b', '', '每公里配速'), el('span', '', `最快 ${fmtPace(mn)} · 最慢 ${fmtPace(mx)}`)); sec.appendChild(hd);
+    const sp = el('div', 'c3splits'); RUN.splits.forEach(([k, v]) => { const b = el('i', v === mn ? 'top' : ''); b.style.height = `${28 + (mx === mn ? 60 : (mx - v) / (mx - mn) * 60)}%`; b.title = `${k}K ${fmtPace(v)}`; sp.appendChild(b); }); sec.appendChild(sp);
+    const ax = el('div', 'c3axis'); ax.append(el('span', '', '1K'), el('span', '', `${RUN.splits.length}K`)); sec.appendChild(ax);
+    if (RUN.splits.length >= 4) { const h2 = Math.floor(RUN.splits.length / 2), a1 = RUN.splits.slice(0, h2).reduce((a, x) => a + x[1], 0) / h2, a2 = RUN.splits.slice(h2).reduce((a, x) => a + x[1], 0) / (RUN.splits.length - h2); const pct = Math.round((a2 - a1) / a1 * 100);
+      sec.appendChild(el('p', 'c3adv' + (pct > 4 ? ' warn' : ''), pct <= 0 ? '後半段比前半段快，是漂亮的負分段。正式比賽也可以這樣分配。' : pct <= 4 ? `前後半段很平均（後半慢 ${pct}%），配速控制得不錯。` : `後半段掉速 ${pct}%。正式比賽前段可以再保守一點，把力氣留到後面。`)); }
+    finP.appendChild(sec); }
+  if (ALBUM.length) { const sec = el('div', 'c3sec'); const hd = el('div', 'c3sech'); hd.append(el('b', '', '賽道攝影師拍到你'), el('span', '', `${ALBUM.length} 張 · 點照片可儲存`)); sec.appendChild(hd);
+    const al = el('div', 'c3album'); ALBUM.forEach((a, n) => { const b = el('button'); b.type = 'button'; b.dataset.ph = n; const im = el('img'); im.src = a.u; im.alt = `${a.km.toFixed(1)} 公里的照片`; b.appendChild(im); if (a.p) b.appendChild(el('em', '', '完美')); al.appendChild(b); }); sec.appendChild(al); finP.appendChild(sec); }
+  const bt = el('div', 'c3shotb'); [['finshot', '分享限動', 'c3done'], ['again', '再跑一次', ''], ['finx', '回到地圖', '']].forEach(([a, l, c]) => { const b = el('button', c, l); b.type = 'button'; b.dataset.a = a; bt.appendChild(b); }); finP.appendChild(bt);
+  finP.scrollTop = 0;
   finP.hidden = false; saveGhost();
 }
 const ft = s2 => { s2 = Math.round(s2); const h = Math.floor(s2 / 3600), m = Math.floor(s2 % 3600 / 60), c = s2 % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(c).padStart(2, '0')}` : `${m}:${String(c).padStart(2, '0')}`; };
@@ -734,7 +747,7 @@ function snap() {
   renderer.render(scene, camera); const src = renderer.domElement;
   const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
   const sr = src.width / src.height, tr = W / H; let sw = src.width, sh = src.height, sx = 0, sy = 0; if (sr > tr) { sw = sh * tr; sx = (src.width - sw) / 2; } else { sh = sw / tr; sy = (src.height - sh) / 2; }
-  cx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  if (RUN.finished && HERO && HERO.im.complete) { const im = HERO.im, r = Math.max(W / im.width, H / im.height); cx.drawImage(im, (W - im.width * r) / 2, (H - im.height * r) / 2, im.width * r, im.height * r); } else cx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
   const F = (w, s) => `${w} ${s}px -apple-system,"SF Pro Display","PingFang TC","Noto Sans TC",sans-serif`;
   const card = (x, y, w, h, r) => { cx.save(); cx.shadowColor = 'rgba(0,0,0,.18)'; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.fillStyle = 'rgba(255,255,255,.88)'; cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fill(); cx.restore(); };
   card(60, 250, 960, 300, 44);
@@ -749,6 +762,7 @@ function snap() {
   cv.toBlob(b => { shotBlob = b; const box_ = ui.querySelector('.c3shot'); box_.querySelector('img').src = URL.createObjectURL(b); box_.querySelector('p').textContent = matchMedia('(pointer:coarse)').matches ? '按「儲存圖片」，或長按圖片存到相簿，再分享到限動。' : '按「儲存圖片」下載，再分享到限動。'; box_.hidden = false; }, 'image/png');
   RUN.hold = false;
 }
+async function openPhoto(n) { const a = ALBUM[n]; if (!a) return; shotBlob = await (await fetch(a.u)).blob(); const box_ = ui.querySelector('.c3shot'); box_.querySelector('img').src = a.u; box_.querySelector('p').textContent = `${a.km.toFixed(1)} 公里，攝影師拍到你。按「儲存圖片」或長按存到相簿。`; box_.hidden = false; }
 async function saveShot() { if (!shotBlob) return; const ok = await C.save(shotBlob, `台北馬賽道-${(AV.name || 'runner')}.png`); ui.querySelector('.c3shot p').textContent = ok === 'saved' ? '已儲存。' : ok === 'declined' ? '已取消。' : '請長按圖片儲存。'; }
 const cup = new THREE.Mesh(new THREE.CylinderGeometry(.032, .024, .07, 10), mat(0xffffff)); cup.position.set(0, -.15, .03); runner.userData.A2.add(cup); cup.visible = false;
 const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg'), paceEl = ui.querySelector('.c3pace'), camBtn = ui.querySelector('[data-a=cam]');
@@ -760,10 +774,10 @@ function startRun(i, opts) {
   RUN.chalDone = {}; LETTERS.forEach(q => q.told = 0);
   RUN.letters = 0; RUN.trips = 0; RUN.perfect = 0; RUN.chal = 0; RUN.chalOn = null; RUN.poseCam = null; RUN.posed = null; RUN.poseT = 0; RUN.tripT = 0; LETTERS.forEach(q => { q.got = false; q.sp.visible = true; q.ring.visible = true; }); OBST.forEach(q => { q.hit = false; });
   RUN.gt = 0; RUN.trace = []; RUN.gels = 0; RUN.splits = []; RUN.lastSplitT = null; RUN.nextGel = 40 * 60; RUN.cutSaid = {}; RUN.wallSaid = 0; RUN.projAt = 0; GELS.forEach(q => { q.taken = false; q.g.visible = true; });
-  RUN.startPin = i; RUN.en = 100; RUN.hi = 0; RUN.hugs = 0; RUN.shots = 0; RUN.water = 0; RUN.realT = 0; RUN.best = 9999; RUN.combo = 0; RUN.lastHi = -9; RUN.hugT = 0; RUN.tired = 0; RUN.finT = 0; ALBUM.length = 0; HUGS.forEach(h => h.done = false); CAMS.forEach(c => c.done = false);
+  RUN.startPin = i; RUN.en = 100; RUN.hi = 0; RUN.hugs = 0; RUN.shots = 0; RUN.water = 0; RUN.realT = 0; RUN.best = 9999; RUN.combo = 0; RUN.lastHi = -9; RUN.hugT = 0; RUN.tired = 0; RUN.finT = 0; ALBUM.length = 0; HERO = null; HUGS.forEach(h => h.done = false); CAMS.forEach(c => c.done = false);
   AU.init(); AU.musicOn(true); sndBtn(); if (finP) finP.hidden = true;
   ui.classList.remove('done');
-  drawBibHud(); PACERS.forEach((q, j) => { q.km = 0; q.r.visible = false; }); MATS.forEach(m => m.done = false); RUN.cd = (opts && opts.cd) ? 3 : 0; if (RUN.cd) { cdEl.hidden = false; cdEl.textContent = '3'; }
+  drawBibHud(); PACERS.forEach((q, j) => { q.km = 0; q.r.visible = false; }); MATS.forEach(m => m.done = false); RUN.cd = (opts && opts.cd) ? 3 : 0; RUN.intro = null; if (RUN.cd) { const c0 = new THREE.Vector3(CX, 0, CZ - 4); RUN.intro = { t0: performance.now(), t: 0, dur: 5.2, off: new THREE.Vector3(-.3, 1, .9).normalize().multiplyScalar(fitDist() * .82), l0: c0 }; cdEl.hidden = true; cdEl.textContent = '3'; introEl.hidden = false; ui.classList.add('introing'); introEl.querySelector('b').textContent = `${C.MODE === 'full' ? '全馬 42.195' : '半馬 21.0975'} 公里`; }
   RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.startKm = RUN.km;
   try { RUN.prev = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { RUN.prev = null; } meGhost.visible = false; applyAv(meGhost); { const n = nameTex('上次的你'); meGhost.userData.tag.material.map = n.t; meGhost.userData.tag.visible = true; }
   RUN.startClock = C.CRS.start + RUN.startKm * tgtPace();
@@ -889,7 +903,27 @@ function fxTick(dt) { for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]
 // 閃光與相簿
 const flash = document.createElement('div'); flash.className = 'c3flash'; ui.appendChild(flash);
 const ALBUM = [];
-function grabPhoto() { try { const src = renderer.domElement, w = 240, h = Math.round(240 * src.height / src.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(src, 0, 0, w, h); ALBUM.push(cv.toDataURL('image/jpeg', .75)); if (ALBUM.length > 8) ALBUM.shift(); } catch (e) {} }
+const PHOTO_CAM = new THREE.PerspectiveCamera(26, .75, .05, 500); let HERO = null;
+function grabPhoto() { try {
+  const { dir } = at(RUN.km), sd = new THREE.Vector3(-dir.z, 0, dir.x), side = RUN.lat > 0 ? -1 : 1, rp = runner.position;
+  PHOTO_CAM.position.copy(rp).addScaledVector(dir, 5.6).addScaledVector(sd, .9 * side).add(new THREE.Vector3(0, .85, 0));
+  PHOTO_CAM.lookAt(rp.x + dir.x * .2, rp.y + .78, rp.z + dir.z * .2);
+  const src = renderer.domElement, SW = src.width, SH = src.height; PHOTO_CAM.aspect = SW / SH; PHOTO_CAM.updateProjectionMatrix();
+  const tag = runner.userData.tag, tv = tag.visible, rv = runner.visible; tag.visible = false; runner.visible = true;
+  renderer.render(scene, PHOTO_CAM);
+  const OW = 720, OH = 960, cv = document.createElement('canvas'); cv.width = OW; cv.height = OH; const cx = cv.getContext('2d');
+  let sw = SW, sh = SH, sx = 0, sy = 0; if (SW / SH > .75) { sw = SH * .75; sx = (SW - sw) / 2; } else { sh = SW / .75; sy = (SH - sh) / 2; }
+  try { cx.filter = 'contrast(1.06) saturate(1.12) brightness(1.03)'; } catch (e) {} cx.drawImage(src, sx, sy, sw, sh, 0, 0, OW, OH); cx.filter = 'none';
+  tag.visible = tv; runner.visible = rv; renderer.render(scene, camera);
+  const vg = cx.createRadialGradient(OW / 2, OH * .45, OH * .3, OW / 2, OH * .5, OH * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); cx.fillStyle = vg; cx.fillRect(0, 0, OW, OH);
+  const gb = cx.createLinearGradient(0, OH - 170, 0, OH); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,.5)'); cx.fillStyle = gb; cx.fillRect(0, OH - 170, OW, 170);
+  const F = (w, z) => `${w} ${z}px -apple-system,"SF Pro Display","PingFang TC",sans-serif`;
+  cx.fillStyle = '#fff'; cx.textBaseline = 'alphabetic'; cx.font = F(800, 30); cx.fillText('ZERO PHOTO', 32, OH - 62); cx.font = F(600, 20); cx.globalAlpha = .85; cx.fillText(`2026.12.20 台北馬拉松 · ${C.MODE === 'full' ? '全馬' : '半馬'}`, 32, OH - 30); cx.globalAlpha = 1;
+  cx.textAlign = 'right'; cx.font = F(800, 30); cx.fillText(`${RUN.km.toFixed(1)} K`, OW - 32, OH - 62); cx.font = F(600, 20); cx.globalAlpha = .85; cx.fillText(ft(RUN.realT), OW - 32, OH - 30); cx.globalAlpha = 1;
+  cx.font = F(600, 16); cx.fillStyle = 'rgba(255,255,255,.75)'; cx.fillText('非官方 · 遊戲畫面', OW - 24, 36); cx.textAlign = 'left';
+  const u = cv.toDataURL('image/jpeg', .85), p = RUN.poseT > 0; ALBUM.push({ u, p, km: RUN.km }); if (ALBUM.length > 10) ALBUM.splice(ALBUM.findIndex(a => !a.p) > -1 ? ALBUM.findIndex(a => !a.p) : 0, 1);
+  const im = new Image(); im.src = u; if (p || !HERO || !HERO.p) HERO = { im, p };
+} catch (e) {} }
 
 // ---------- 能量膠（撿到體力 +12） ----------
 const GELS = [];
@@ -975,7 +1009,7 @@ function loop() {
   if (RUN.on) {
     const TS = 40, vmax = TS / RUN.pace; const climb = elev(RUN.km + .05) - elev(RUN.km) > .002; const up = climb ? .82 : 1;
     const fast = THREE.MathUtils.clamp((480 - RUN.pace) / 330, 0, 1);
-    if (RUN.cd > 0) { RUN.cd -= dt; const n = Math.ceil(RUN.cd); if (cdEl.textContent !== String(n) && n > 0) { cdEl.textContent = String(n); cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); AU.fx('drum'); } RUN.hold = false; if (RUN.cd <= 0) { cdEl.textContent = '起跑！'; cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); AU.fx('gun'); setTimeout(() => { cdEl.hidden = true; }, 900); say('按住開始跑，祝你跑出好成績', 2); } }
+    if (RUN.intro) RUN.hold = false; else if (RUN.cd > 0) { RUN.cd -= dt; const n = Math.ceil(RUN.cd); if (cdEl.textContent !== String(n) && n > 0) { cdEl.textContent = String(n); cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); AU.fx('drum'); } RUN.hold = false; if (RUN.cd <= 0) { cdEl.textContent = '起跑！'; cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); AU.fx('gun'); setTimeout(() => { cdEl.hidden = true; }, 900); say('按住開始跑，祝你跑出好成績', 2); } }
     const enCap = RUN.en < 15 ? .62 + RUN.en / 15 * .2 : 1; const hugSlow = RUN.hugT > 0 ? .35 : RUN.tripT > 0 ? .4 : 1; if (RUN.tripT > 0) RUN.tripT -= dt; if (RUN.poseT > 0) RUN.poseT -= dt;
     RUN.v += ((RUN.hold && !RUN.finished ? vmax * up * enCap * hugSlow : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 2.2 + fast * 1.5 : 2.6));
     // 體力：比舒服配速快越多掉越快；後段（撞牆區）掉更快；慢下來會回
@@ -1017,8 +1051,11 @@ function loop() {
     if (!avP.hidden) { const sd = new THREE.Vector3(-dir.z, 0, dir.x); const nar = box.clientWidth < 700; want = runner.position.clone().addScaledVector(dir, nar ? 2.7 : 1.9).addScaledVector(sd, nar ? .75 : .6).add(new THREE.Vector3(0, nar ? 1.3 : .92, 0)); look = runner.position.clone().add(new THREE.Vector3(0, .6, 0)).addScaledVector(sd, .16); if (nar) look.y -= .6; else look.addScaledVector(sd, -.25); runner.visible = true; }
     else if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -3.7).add(new THREE.Vector3(0, 1.95, 0)); look = runner.position.clone().addScaledVector(dir, 3.6).add(new THREE.Vector3(0, .3, 0)); }
     else { want = runner.position.clone().add(new THREE.Vector3(0, 1.08 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
-    camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' && avP.hidden ? 12 : 3.2)));
-    controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
+    if (RUN.intro) { const I = RUN.intro; I.t = Math.max(I.t, (performance.now() - I.t0) / 1000); const x = Math.min(1, I.t / I.dur), e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      const p0 = I.l0.clone().add(I.off.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (1 - e) * .9)); camera.position.copy(p0).lerp(want, e); camera.position.y += Math.sin(e * Math.PI) * 6; controls.target.copy(I.l0).lerp(look, Math.min(1, e * 1.15)); camera.lookAt(controls.target);
+      if (x >= 1) { RUN.intro = null; introEl.hidden = true; ui.classList.remove('introing'); cdEl.hidden = false; cdEl.classList.remove('pop'); void cdEl.offsetWidth; cdEl.classList.add('pop'); AU.fx('drum'); } }
+    else { camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' && avP.hidden ? 12 : 3.2)));
+    controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target); }
     { const sf = THREE.MathUtils.clamp(RUN.v / .16, 0, 1.8); const want2 = 62 + sf * 7; if (Math.abs(camera.fov - want2) > .05) { camera.fov += (want2 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); } speedEl.style.opacity = Math.max(0, (RUN.v - .17) / .1).toFixed(2); camera.rotation.z += (RUN.latT - RUN.lat) * -.15; }
     kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>公里</small>`; arc.style.strokeDashoffset = (1 - RUN.km / FULL) * 169.6;
         paceEl.textContent = RUN.finished ? '完賽' : RUN.v > .01 ? `${fmtPace(TS / RUN.v)} /公里` : `目標 ${fmtPace(RUN.pace)} · 按住開始跑`; pvEl.textContent = fmtPace(RUN.pace);
@@ -1161,7 +1198,7 @@ function netTick(dt) {
 
 loop();
 
-window.COURSE3D = {
+window.COURSE3D = { shot: () => { if (RUN.on) RUN.capNext = true; }, jump: k => { if (RUN.on) RUN.km = Math.min(FULL - .002, k); },
   focus(i, keep) { markPin(i); if (RUN.on || keep) return; const { p } = at(C.PINS[i][0]); const d = camera.position.distanceTo(controls.target); flyTo(p, Math.min(Math.max(d, 18), 34), .9, VIEW); },
   setMe(km) { meKm = km; setDone(km); },
   run: startRun,

@@ -416,6 +416,33 @@ footer{border-top:0;color:var(--mut)}
 #crsSeg span{white-space:nowrap}
 @media(max-width:880px){.msheet:not([hidden]){border:0;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.15)}}
 </style>
+<style id="fin2">
+.c3fin{width:min(400px,calc(100% - 20px));padding:0 0 16px;gap:14px;border-radius:28px;background:rgba(248,248,250,.97);overflow-x:hidden}
+.c3fin{display:flex;flex-direction:column;align-items:center}.c3fin>*{flex:none}.c3fin>*:not(.c3hero){width:calc(100% - 32px)}
+.c3hero{position:relative;width:100%;aspect-ratio:4/4.4;overflow:hidden;background:linear-gradient(160deg,#E8452C,#F39C4A)}
+.c3hero.nop{aspect-ratio:auto;min-height:190px}
+.c3hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.c3heroo{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:12px;padding:56px 18px 18px;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff}
+.c3hero.nop .c3heroo{background:none}
+.c3heroo .c3medal{flex:none;width:64px;height:64px;font-size:17px;box-shadow:0 0 0 4px #E8452C,0 6px 16px rgba(0,0,0,.3)}
+.c3herot{display:grid;gap:2px;min-width:0}.c3herot span{font-size:12.5px;font-weight:600;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c3herot b{font-size:30px;line-height:1.1;letter-spacing:-.01em}
+.c3big{display:grid;gap:0;justify-items:center}.c3big small{font-size:12.5px;color:rgba(60,60,67,.6);font-weight:600;margin:0}.c3big b{font-size:52px;font-weight:800;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}.c3big span{font-size:14px;color:#E8452C;font-weight:700}
+.c3stats{grid-template-columns:repeat(3,minmax(0,1fr))}.c3stats div{background:#fff;border-radius:16px;padding:12px 4px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.c3stats b{font-size:20px}
+.c3chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.c3chips span{font-size:13px;padding:6px 11px;border-radius:999px;background:rgba(232,69,44,.1);color:#B8321C;font-weight:600}.c3chips span.z{background:rgba(120,120,128,.1);color:rgba(60,60,67,.55)}.c3chips b{font-variant-numeric:tabular-nums}
+.c3sec{display:grid;gap:8px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-align:left}
+.c3sech{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.c3sech b{font-size:15px}.c3sech span{font-size:12px;color:rgba(60,60,67,.6)}
+.c3splits{height:64px;gap:3px}.c3splits i{border-radius:4px 4px 1px 1px;background:linear-gradient(#F6A27E,#F3C3AE)}.c3splits i.top{background:linear-gradient(#E8452C,#F07A52)}
+.c3axis{display:flex;justify-content:space-between;font-size:11px;color:rgba(60,60,67,.5);margin-top:-4px}
+.c3adv{background:rgba(52,199,89,.1);margin:2px 0 0}.c3adv.warn{background:rgba(255,159,10,.12)}
+.c3album{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.c3album button{position:relative;flex:none;width:118px;aspect-ratio:3/4;border:0;padding:0;border-radius:14px;overflow:hidden;background:#ddd;scroll-snap-align:start}
+.c3album img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.c3album em{position:absolute;top:6px;left:6px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#E8452C;border-radius:999px;padding:2px 7px}
+.c3fin .c3shotb{gap:8px}.c3fin .c3shotb .c3done{flex:1 1 100%}
+.c3intro{position:absolute;left:50%;top:max(86px,14%);transform:translateX(-50%);display:grid;justify-items:center;gap:2px;padding:14px 22px;border-radius:22px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 10px 30px rgba(0,0,0,.15);text-align:center;pointer-events:none;z-index:5;animation:pop .6s cubic-bezier(.2,.9,.3,1.3)}
+.c3intro[hidden]{display:none}.c3intro span{font-size:13px;color:#E8452C;font-weight:700}.c3intro span,.c3intro b{white-space:nowrap}.c3intro b{font-size:24px;letter-spacing:-.01em}.c3intro small{font-size:11.5px;color:rgba(60,60,67,.55)}
+.full .c3d.intro .c3run,.c3ui.introing .c3run,.c3ui.introing .c3hud,.c3ui.introing .c3coach{opacity:0;transition:opacity .4s}
+</style>
 </head>
 <body>
 <header class="bar"><a class="zl" href="/" aria-label="ZERO Running Crew 首頁"><img src="/logo/logo_black.png" alt="ZERO"></a><span class="sep"></span><a class="logo" href="#home">Taipei Marathon</a><nav aria-label="主要"><a href="#run" data-k="run">我要跑</a><a href="#cheer" data-k="cheer">我來加油</a><a href="#frame" data-k="frame">打卡</a><a href="#map" data-k="map">賽道</a></nav></header>
