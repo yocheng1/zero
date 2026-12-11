@@ -46,10 +46,10 @@ box.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 { // 早晨天空
   const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const cx = cv.getContext('2d');
-  const g = cx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#7FB6DF'); g.addColorStop(.55, '#CFE3EE'); g.addColorStop(.8, '#F6E2CF'); g.addColorStop(1, '#F9D9BC');
+  const g = cx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#6FA6D8'); g.addColorStop(.5, '#BCD8EA'); g.addColorStop(.76, '#FBDDBE'); g.addColorStop(1, '#F9D9BC');
   cx.fillStyle = g; cx.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
 }
-scene.fog = new THREE.Fog(0xEFE2D4, 320, 760);
+scene.fog = new THREE.Fog(0xF3DCC8, 320, 760);
 const camera = new THREE.PerspectiveCamera(32, 1, .05, 900);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
@@ -64,6 +64,7 @@ Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, n
 sun.shadow.bias = -.0005; sun.shadow.normalBias = .025;
 scene.add(sun, sun.target);
 // 12 月早上 7 點：太陽在東南東、很低，影子長
+const sunGlow = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'); const g = cx.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(.12, 'rgba(255,236,190,1)'); g.addColorStop(.35, 'rgba(255,200,140,.45)'); g.addColorStop(1, 'rgba(255,190,140,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); sp.scale.setScalar(120); sp.renderOrder = -1; scene.add(sp); return sp; })();
 const SUN_DIR = EAST.clone().multiplyScalar(.9).add(NORTH.clone().multiplyScalar(-.42)).setY(.5).normalize();
 
 const O = new THREE.Object3D(), CC = new THREE.Color();
@@ -160,6 +161,9 @@ scene.add(ribbon(RS, 1.05, .05, 0x5E5E62, RY)); // 柏油
   scene.add(ribbon(L, .04, .062, 0xF4F1EA, RY)); scene.add(ribbon(Rr, .04, .062, 0xF4F1EA, RY));
 }
 const routeLine = ribbon(RS, .38, .066, 0xEF7A61, RY); scene.add(routeLine);
+{ const D = []; for (let k = .02; k < FULL; k += .045) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) D.push([p.x + n.x * .3 * s, p.y + .07, p.z + n.z * .3 * s, Math.atan2(dir.x, dir.z)]); }
+  const dm = new THREE.InstancedMesh(new THREE.PlaneGeometry(.028, .16).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xF4F1EA }), D.length); const o = new THREE.Object3D();
+  D.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); dm.setMatrixAt(i, o.matrix); }); dm.receiveShadow = true; scene.add(dm); }
 let doneLine = null;
 function setDone(km) {
   if (doneLine) { scene.remove(doneLine); doneLine.geometry.dispose(); }
@@ -452,15 +456,15 @@ function place(P_, i, x, y, z, yaw, pose = {}) {
 const flush = P_ => P_.parts.forEach(m => P_.G[m].instanceMatrix.needsUpdate = true);
 const showP = (P_, v) => P_.parts.forEach(m => P_.G[m].visible = v);
 // 路上的跑者（全程散佈）
-const CROWD = coarse ? 140 : 220, crowd = people(CROWD, 'run'), cr = [];
+const CROWD = coarse ? 60 : 90, crowd = people(CROWD, 'run'), cr = [];
 for (let i = 0; i < CROWD; i++) cr.push({ km: rnd() * FULL, v: .006 + rnd() * .006, lat: (rnd() - .5) * .7, ph: rnd() * 6 });
 // 路邊加油的人
 const FANS = [];
-for (let k = .25; k < FULL; k += .28) { if (elev(k) > .01) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .7) for (let j = 0; j < 2; j++) FANS.push({ x: p.x + n.x * (.66 + j * .13) * s + dir.x * (rnd() - .5) * .2, z: p.z + n.z * (.66 + j * .13) * s + dir.z * (rnd() - .5) * .2, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
+for (let k = .25; k < FULL; k += .42) { if (elev(k) > .01) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .5) for (let j = 0; j < (rnd() < .5 ? 1 : 2); j++) FANS.push({ x: p.x + n.x * (.66 + j * .13) * s + dir.x * (rnd() - .5) * .2, z: p.z + n.z * (.66 + j * .13) * s + dir.z * (rnd() - .5) * .2, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
 FANS.forEach(f => { f.sign = rnd() < .3; f.wave = rnd() < .6; });
 const fans = people(FANS.length, 'run2'), vols = people(Math.max(1, VOL.length), 'vol'); if (!VOL.length) showP(vols, false);
 // 跑步模式時，跑在你身邊的一群人
-const PACK = 28, pack = people(PACK, 'run'), pk = [];
+const PACK = 12, pack = people(PACK, 'run'), pk = [];
 for (let i = 0; i < PACK; i++) pk.push({ dk: 0, lat: 0, v: 0, ph: rnd() * 6 });
 showP(pack, false);
 
@@ -662,15 +666,22 @@ function applyAv(r, AV = AVG()) {
 const runner = makeRunner(); runner.visible = false; scene.add(runner); applyAv(runner);
 runner.userData.A2.add(new THREE.Object3D());
 const enEl = ui.querySelector('.c3en i'), finP = ui.querySelector('.c3fin');
+const ghostEl = document.createElement('span'); ghostEl.className = 'c3ghost'; ui.querySelector('.c3stat').appendChild(ghostEl);
+const speedEl = document.createElement('div'); speedEl.className = 'c3speed'; ui.prepend(speedEl);
+function saveGhost() { try { if (RUN.trace && RUN.trace.length > 20 && RUN.km - RUN.startKm > .8) { const prev = RUN.prev; const better = !prev || (RUN.finished && (!prev.f || RUN.gt < prev.g)) || (!prev.f && RUN.km > prev.k); if (better) localStorage.setItem(ghostKey(), JSON.stringify({ t: RUN.trace, f: RUN.finished ? 1 : 0, g: +RUN.gt.toFixed(1), k: +RUN.km.toFixed(3) })); } } catch (e) {} }
 function sndBtn() { const b = ui.querySelector('.c3snd'); if (b) b.classList.toggle('off', !AU.on); }
 function showFin() {
   if (!RUN.on) return; const dist = RUN.km - RUN.startKm, full = RUN.startKm < .01;
   finP.replaceChildren(); const h = document.createElement('div'); h.className = 'c3medal'; h.textContent = full ? (C.MODE === 'full' ? '42.195' : '21.0975') : dist.toFixed(1); finP.appendChild(h);
   const t = document.createElement('b'); t.className = 'c3fint'; t.textContent = full ? `${C.MODE === 'full' ? '全馬' : '半馬'}完賽！` : `跑完 ${dist.toFixed(1)} 公里！`; finP.appendChild(t);
-  const st = document.createElement('div'); st.className = 'c3stats'; [[ft(RUN.realT), '換算時間'], [RUN.best < 9000 ? fmtPace(RUN.best) : '—', '最快配速'], [RUN.hi, '擊掌'], [RUN.hugs, '抱抱'], [RUN.water, '補水'], [RUN.shots, '照片']].forEach(([v, l]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s2 = document.createElement('span'); s2.textContent = l; d.append(b, s2); st.appendChild(d); }); finP.appendChild(st);
+  const st = document.createElement('div'); st.className = 'c3stats'; [[ft(RUN.realT), '換算時間'], [RUN.best < 9000 ? fmtPace(RUN.best) : '—', '最快配速'], [RUN.hi, '擊掌'], [RUN.hugs, '抱抱'], [RUN.water + RUN.gels, '補給'], [RUN.shots, '照片']].forEach(([v, l]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s2 = document.createElement('span'); s2.textContent = l; d.append(b, s2); st.appendChild(d); }); finP.appendChild(st);
+  if (RUN.splits.length >= 2) { const sp = document.createElement('div'); sp.className = 'c3splits'; const mx = Math.max(...RUN.splits.map(x => x[1])), mn = Math.min(...RUN.splits.map(x => x[1]));
+    RUN.splits.forEach(([k, v]) => { const b = document.createElement('i'); b.style.height = `${30 + (mx === mn ? 50 : (mx - v) / (mx - mn) * 50)}%`; b.title = `${k}K ${fmtPace(v)}`; sp.appendChild(b); }); const cap = document.createElement('small'); cap.textContent = '每公里配速（越高越快）'; finP.appendChild(sp); finP.appendChild(cap);
+    if (RUN.splits.length >= 4) { const h2 = Math.floor(RUN.splits.length / 2), a1 = RUN.splits.slice(0, h2).reduce((a, x) => a + x[1], 0) / h2, a2 = RUN.splits.slice(h2).reduce((a, x) => a + x[1], 0) / (RUN.splits.length - h2); const ad = document.createElement('p'); ad.className = 'c3adv'; const pct = Math.round((a2 - a1) / a1 * 100);
+      ad.textContent = pct <= 0 ? `後半段比前半段快，是漂亮的負分段。正式比賽也可以這樣分配。` : pct <= 4 ? `前後半段很平均（後半慢 ${pct}%），配速控制得不錯。` : `後半段掉速 ${pct}%。正式比賽前段可以再保守一點，把力氣留到後面。`; finP.appendChild(ad); } }
   if (ALBUM.length) { const al = document.createElement('div'); al.className = 'c3album'; ALBUM.forEach(u2 => { const im = document.createElement('img'); im.src = u2; im.alt = '攝影師拍的照片'; al.appendChild(im); }); finP.appendChild(al); }
   const bt = document.createElement('div'); bt.className = 'c3shotb'; [['finshot', '分享', 'c3done'], ['again', '再跑一次', ''], ['finx', '回到地圖', '']].forEach(([a, l, c]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = a; b.textContent = l; if (c) b.className = c; bt.appendChild(b); }); finP.appendChild(bt);
-  finP.hidden = false;
+  finP.hidden = false; saveGhost();
 }
 const ft = s2 => { s2 = Math.round(s2); const h = Math.floor(s2 / 3600), m = Math.floor(s2 % 3600 / 60), c = s2 % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(c).padStart(2, '0')}` : `${m}:${String(c).padStart(2, '0')}`; };
 const arc = ui.querySelector('#c3arc'), pvEl = ui.querySelector('.c3pv'), grabBtn = ui.querySelector('.c3grab'), hud = { water: ui.querySelector('.c3water') };
@@ -725,10 +736,14 @@ function toggleCam() { RUN.cam = RUN.cam === 'third' ? 'first' : 'third'; camBtn
 function startRun(i) {
   { const g = C.G(); if (g.T && Math.abs(g.D - FULL) < 1 && !RUN.paceSet) RUN.pace = THREE.MathUtils.clamp(Math.round(g.avg / 5) * 5, 150, 480); }
   RUN.gotAt = null; RUN.supNear = null;
+  RUN.gt = 0; RUN.trace = []; RUN.gels = 0; RUN.splits = []; RUN.lastSplitT = null; RUN.nextGel = 40 * 60; RUN.cutSaid = {}; RUN.wallSaid = 0; RUN.projAt = 0; GELS.forEach(q => { q.taken = false; q.g.visible = true; });
   RUN.startPin = i; RUN.en = 100; RUN.hi = 0; RUN.hugs = 0; RUN.shots = 0; RUN.water = 0; RUN.realT = 0; RUN.best = 9999; RUN.combo = 0; RUN.lastHi = -9; RUN.hugT = 0; RUN.tired = 0; RUN.finT = 0; ALBUM.length = 0; HUGS.forEach(h => h.done = false); CAMS.forEach(c => c.done = false);
   AU.init(); AU.musicOn(true); sndBtn(); if (finP) finP.hidden = true;
   ui.classList.remove('done');
-  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.startKm = RUN.km; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0; hud.water.textContent = RUN.water ? `補水 ${RUN.water}` : '';
+  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.startKm = RUN.km;
+  try { RUN.prev = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { RUN.prev = null; } meGhost.visible = false; applyAv(meGhost); { const n = nameTex('上次的你'); meGhost.userData.tag.material.map = n.t; meGhost.userData.tag.visible = true; }
+  RUN.startClock = C.CRS.start + RUN.startKm * tgtPace();
+  setTimeout(() => { if (RUN.on) coach(RUN.prev ? '上次的你也在跑，追上他！路上的能量膠可以補體力' : `目標配速 ${fmtPace(tgtPace())}。前段穩住，後段再加速`, 4.5); }, 2600); RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0; hud.water.textContent = RUN.water ? `補水 ${RUN.water}` : '';
   runner.visible = RUN.cam === 'third'; me.visible = false; controls.enabled = false; runUI.hidden = false; ui.classList.add('running');
   pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false);
   pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); showP(pack, true);
@@ -739,6 +754,7 @@ function startRun(i) {
   try { if (!localStorage.getItem('toybox.avseen')) setTimeout(openAv, 400); } catch (e) {}
 }
 function stopRun() {
+  saveGhost(); meGhost.visible = false; coachEl.classList.remove('on');
   AU.musicOn(false); if (AU.crowd) AU.crowd.gain.setTargetAtTime(0, AU.ctx.currentTime, .3); if (window.speechSynthesis) speechSynthesis.cancel();
   setTimeout(() => { if (NET.room) drawBoard(); }, 300);
   grabBtn.hidden = true; avP.hidden = true; ui.querySelector('.c3shot').hidden = true; RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
@@ -848,6 +864,24 @@ const flash = document.createElement('div'); flash.className = 'c3flash'; ui.app
 const ALBUM = [];
 function grabPhoto() { try { const src = renderer.domElement, w = 240, h = Math.round(240 * src.height / src.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(src, 0, 0, w, h); ALBUM.push(cv.toDataURL('image/jpeg', .75)); if (ALBUM.length > 8) ALBUM.shift(); } catch (e) {} }
 
+// ---------- 能量膠（撿到體力 +12） ----------
+const GELS = [];
+{ const gm = [mat(0xF39C4A), mat(0x34C759), mat(0x2C63A8)];
+  for (let k = 1.7, i = 0; k < FULL - .5; k += 3.3, i++) { if (elev(k) > .01) continue; const lat = ((i * 37) % 9 / 9 - .5) * .44; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x);
+    const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .13, .02), gm[i % 3]); b.castShadow = true; g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(.05, .03, .022), mat(0xffffff)); c.position.y = .075; g.add(c);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 6, 24), new THREE.MeshBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: .7 })); ring.rotation.x = Math.PI / 2; ring.position.y = -.2; g.add(ring);
+    g.position.set(p.x + n.x * lat, p.y + .3, p.z + n.z * lat); scene.add(g); GELS.push({ k, lat, g, taken: false }); } }
+// ---------- 上次的你（影子對手） ----------
+const ghostKey = () => `toybox.ghost.${C.MODE}.${RUN.startPin || 0}`;
+const meGhost = makeRunner(); scene.add(meGhost); meGhost.visible = false;
+meGhost.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .42; o.material.depthWrite = false; o.castShadow = false; } });
+{ const n = nameTex('上次的你'); meGhost.userData.tag.material.map = n.t; meGhost.userData.tag.scale.set(.09 * n.r, .09, 1); }
+// ---------- 教練：跑者實用提示 ----------
+const coachEl = document.createElement('div'); coachEl.className = 'c3coach'; ui.querySelector('.c3run').appendChild(coachEl);
+let coachT = 0; const coach = (t, sec = 4) => { coachEl.textContent = `教練｜${t}`; coachEl.classList.add('on'); coachT = sec; };
+const clk = s2 => { s2 = Math.round(s2 / 60) * 60; return `${String(Math.floor(s2 / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s2 % 3600 / 60)).padStart(2, '0')}`; };
+const tgtPace = () => { const g = C.G(); return g.T && Math.abs(g.D - FULL) < 1 ? g.avg : RUN.pace; };
+
 // ---------- 迴圈 ----------
 const clock = new THREE.Clock();
 function resize() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pinScale(); }
@@ -917,6 +951,7 @@ function loop() {
     else { want = runner.position.clone().add(new THREE.Vector3(0, .78 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
     camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' ? 12 : 3.2)));
     controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
+    { const sf = THREE.MathUtils.clamp(RUN.v / .16, 0, 1.8); const want2 = 50 + sf * 7; if (Math.abs(camera.fov - want2) > .05) { camera.fov += (want2 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); } speedEl.style.opacity = Math.max(0, (RUN.v - .17) / .1).toFixed(2); camera.rotation.z += (RUN.latT - RUN.lat) * -.15; }
     kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>公里</small>`; arc.style.strokeDashoffset = (1 - RUN.km / FULL) * 169.6;
         paceEl.textContent = RUN.finished ? '完賽' : RUN.v > .01 ? `${fmtPace(TS / RUN.v)} /公里` : `目標 ${fmtPace(RUN.pace)} · 按住開始跑`; pvEl.textContent = fmtPace(RUN.pace);
     const ni = C.PINS.findIndex(q => q[0] > RUN.km + .01);
@@ -941,12 +976,33 @@ function loop() {
     for (const d of DRUMS) { const dk = Math.abs(d.k - RUN.km); if (dk < .3 && Math.floor(tAll * 4.15) !== RUN.drumB) { RUN.drumB = Math.floor(tAll * 4.15); if (AU.sfx) { AU.sfx.gain.value = .55 * Math.max(.15, 1 - dk / .3); AU.fx('drum'); AU.sfx.gain.value = .55; } } }
     enEl.style.width = `${RUN.en}%`; enEl.style.background = RUN.en > 50 ? '#34C759' : RUN.en > 20 ? '#FFCC00' : '#FF3B30';
     hud.water.textContent = [RUN.hi ? `擊掌 ${RUN.hi}` : '', RUN.hugs ? `抱抱 ${RUN.hugs}` : '', RUN.water ? `補水 ${RUN.water}` : '', RUN.shots ? `照片 ${RUN.shots}` : ''].filter(Boolean).join(' · ');
-    const kmNow = Math.floor(RUN.km); if (kmNow !== RUN.kmMark && RUN.km - kmNow < .03 && kmNow > 0) { RUN.kmMark = kmNow; if (!msgEl.classList.contains('on')) say(`${kmNow} K`, 1.2); }
+    // 遊戲時間、影子紀錄
+    if (RUN.v > .005 || RUN.gt > 0) { if (!RUN.finished) { RUN.gt += dt; if (RUN.trace.length < RUN.gt * 4) RUN.trace.push(+RUN.km.toFixed(3)); } }
+    if (RUN.prev && RUN.gt > 0) { const tr = RUN.prev.t, idx = Math.min(tr.length - 1, Math.floor(RUN.gt * 4)); const gk = tr[idx]; if (gk !== undefined) { const a2 = at(gk); const n2 = new THREE.Vector3(-a2.dir.z, 0, a2.dir.x); meGhost.position.set(a2.p.x - n2.x * .18, a2.p.y + .06, a2.p.z - n2.z * .18); meGhost.rotation.y = Math.atan2(a2.dir.x, a2.dir.z); meGhost.visible = true;
+      const gu = meGhost.userData, gs = Math.sin(tAll * 8) * (idx < tr.length - 1 ? 1 : 0); gu.L1.rotation.x = gs * .9; gu.L2.rotation.x = -gs * .9; gu.A1.rotation.x = -gs; gu.A2.rotation.x = gs;
+      const diff = (RUN.km - gk) * 1000; ghostEl.textContent = Math.abs(diff) < 5 ? '和上次的你並肩' : diff > 0 ? `領先上次 ${Math.round(diff)} 公尺` : `落後上次 ${Math.round(-diff)} 公尺`; } }
+    else ghostEl.textContent = '';
+    // 能量膠
+    for (const q of GELS) { if (q.taken) continue; q.g.rotation.y += dt * 2; q.g.position.y = elev(q.k) + .3 + Math.sin(tAll * 3 + q.k) * .04; if (Math.abs(RUN.km - q.k) < .014 && Math.abs(RUN.lat - q.lat) < .13) { q.taken = true; q.g.visible = false; RUN.gels++; RUN.en = Math.min(100, RUN.en + 12); AU.fx('water'); burst(runner.position, 10, 'confetti'); say('撿到能量膠！體力 +12', 1.4); } }
+    // 教練：每公里分段、補給時機、關門、撞牆、預估完賽
+    { const tgt = tgtPace(); const km1 = Math.floor(RUN.km);
+      if (km1 !== RUN.splitKm && RUN.km - km1 < .05) { if (RUN.lastSplitT !== null && km1 > 0) { const sp2 = RUN.realT - RUN.lastSplitT; RUN.splits.push([km1, sp2]); const d = Math.round(sp2 - tgt);
+          let tip = `第 ${km1} 公里 ${fmtPace(sp2)}，${Math.abs(d) < 4 ? '剛好在目標上' : d < 0 ? `比目標快 ${-d} 秒` : `比目標慢 ${d} 秒`}`;
+          if (d < -15 && km1 < FULL * .3) tip += '。前段太快了，留點力給後面'; coach(tip, 3.6); }
+        RUN.splitKm = km1; RUN.lastSplitT = RUN.realT; }
+      if (RUN.realT > RUN.nextGel) { RUN.nextGel += 40 * 60; coach(`已經跑了 ${Math.round(RUN.realT / 60)} 分鐘，該補一次能量膠或運動飲料`, 4.5); }
+      if (!RUN.wallSaid && RUN.km > FULL * .71) { RUN.wallSaid = 1; coach('進入撞牆區：縮小步伐、維持步頻、穩住呼吸，一公里一公里跑', 5); }
+      C.PINS.forEach((p, pi2) => { const m = /(\d\d):(\d\d)$/.exec(p[5] || ''); if (!m || RUN.cutSaid[pi2] || Math.abs(RUN.km - p[0]) > .04 || p[0] < RUN.startKm) return; RUN.cutSaid[pi2] = 1; const cut = (+m[1]) * 3600 + (+m[2]) * 60, now = RUN.startClock + RUN.realT, mg = Math.round((cut - now) / 60);
+        coach(mg >= 0 ? `關門 ${m[1]}:${m[2]}，你約 ${clk(now)} 通過，還有 ${mg} 分鐘餘裕` : `已經超過關門時間 ${-mg} 分鐘，真實比賽會被請離賽道`, 4.8); });
+      if (RUN.startKm < .01 && RUN.km > 2 && RUN.km - RUN.projAt > 5) { RUN.projAt = Math.floor(RUN.km / 5) * 5; const proj = RUN.realT / RUN.km * FULL; coach(`照目前的速度，預計 ${ft(proj)} 完賽（約 ${clk(C.CRS.start + proj)} 到終點）`, 4.5); } }
+    if (coachT > 0) { coachT -= dt; if (coachT <= 0) coachEl.classList.remove('on'); }
+
     if (RUN.km >= FULL - .001 && !RUN.finished) { RUN.finished = true; RUN.hold = false; ui.classList.add('done'); say('完賽！辛苦了', 3); AU.fx('finish'); burst(runner.position, 70, 'confetti'); setTimeout(showFin, 1800); }
     if (climb && !RUN.climb) { RUN.climb = 1; say(C.MODE === 'full' ? '上環東高架，縮小步伐' : '上麥帥一橋，縮小步伐'); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
   } else controls.update();
   const tg = controls.target; sun.position.copy(tg).addScaledVector(SUN_DIR, 70); sun.target.position.copy(tg);
+  sunGlow.position.copy(camera.position).add(new THREE.Vector3(SUN_DIR.x, .16, SUN_DIR.z).normalize().multiplyScalar(420));
   const r = RUN.on ? 14 : THREE.MathUtils.clamp(camera.position.distanceTo(tg) * .55, 14, 60);
   if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
