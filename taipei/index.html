@@ -167,6 +167,30 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 #mapSvg .pin .pl{fill:#1c1a17;font-size:14px;font-weight:700;letter-spacing:.04em;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 #mapSvg .pin:hover circle,#mapSvg .pin:focus-visible circle{fill:#FFE9E3}
 #mapSvg .pin.on circle{fill:#E8452C;stroke:#fff}#mapSvg .pin.on text{fill:#fff}#mapSvg .pin.on .pl{fill:#1c1a17;font-size:16px}
+.c3d{position:absolute;inset:0;outline:none;touch-action:none;background:#9FD6E4}
+.c3d canvas{display:block;width:100%;height:100%}
+#mapScroll.is3d{overflow:hidden;background:#9FD6E4;position:relative;min-height:640px}
+.c3ui{position:absolute;inset:0;pointer-events:none;font-family:var(--f);color:#1c1a17}
+.c3ui button{pointer-events:auto;font:inherit;cursor:pointer}
+.c3tools{position:absolute;right:14px;top:14px;display:grid;gap:8px}
+.c3tools button{background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border:0;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12);color:#1c1a17;min-height:44px}
+.c3hint{position:absolute;left:14px;bottom:12px;font-size:12px;background:rgba(255,255,255,.75);padding:6px 12px;border-radius:99px;color:#4a453d}
+.c3ui.running .c3tools,.c3ui.running .c3hint{display:none}
+.c3run[hidden]{display:none}
+.c3hud{position:absolute;left:14px;top:14px;display:grid;gap:6px;justify-items:start}
+.c3km{font-size:44px;font-weight:800;letter-spacing:-.02em;background:#fff;padding:2px 14px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.c3km small{font-size:18px;margin-left:4px;color:#E8452C}
+.c3next{font-size:13px;font-weight:600;background:rgba(255,255,255,.85);padding:5px 12px;border-radius:99px}
+.c3msg{font-size:16px;font-weight:800;background:#E8452C;color:#fff;padding:8px 16px;border-radius:99px;opacity:0;transform:translateY(-6px);transition:.25s}
+.c3msg.on{opacity:1;transform:none}
+.c3x{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.9);border:0;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:700;min-height:44px;color:#1c1a17}
+.c3pad{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+.c3pad button{border:0;background:rgba(255,255,255,.92);border-radius:50%;width:56px;height:56px;font-size:22px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.15);color:#1c1a17;user-select:none;-webkit-user-select:none;touch-action:none}
+.c3pad .c3go{width:auto;white-space:nowrap;height:64px;border-radius:99px;padding:0 30px;background:#E8452C;color:#fff;font-size:18px;letter-spacing:.1em}
+.c3pad .c3go.on{transform:scale(.95);background:#c9361f}
+.c3keys{position:absolute;right:14px;bottom:26px;font-size:12px;background:rgba(255,255,255,.75);padding:6px 12px;border-radius:99px;color:#4a453d}
+@media(max-width:880px){.c3keys{display:none}#mapScroll.is3d{min-height:66vh}.c3km{font-size:34px}}
+.run3d{width:100%;background:#E8452C;border-color:#E8452C;color:#fff}
 #me circle{fill:#1c1a17;stroke:#fff;stroke-width:2}#me .halo{fill:rgba(232,69,44,.25);stroke:none;animation:pulse 1.6s ease-out infinite}
 @keyframes pulse{from{r:6;opacity:1}to{r:22;opacity:0}}
 @media(prefers-reduced-motion:reduce){#me .halo{animation:none}}
@@ -407,6 +431,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 <div class="blk"><span class="lb">跑者攻略 · Runner</span><p id="msRun"></p></div>
 <div class="blk"><span class="lb">你預計經過 · Your ETA</span><p id="msEta"></p></div>
 <div class="blk"><span class="lb">親友加油 · Supporter</span><p id="msCheer"></p></div>
+<button type="button" class="btn run3d" id="msGo" hidden>進去跑一下 →</button>
 <div class="nav2"><button type="button" id="msPrev">← 上一點</button><button type="button" id="msNext">下一點 →</button></div>
 </div>
 <div class="mtime"><span class="lb">時間 · Time</span><div class="row"><span class="ck" id="mapClock">06:30</span><span class="km" id="mapKm"></span></div><input type="range" id="mapT" min="0" max="330" step="1" value="0" aria-label="拖曳看各時間你跑到哪裡"><small id="mapPace"></small></div>
@@ -779,7 +804,7 @@ function pick(i,scroll){sel=i;const p=PINS[i],g=G();document.querySelectorAll("#
  $("msNo").textContent=`POINT ${String(i+1).padStart(2,"0")} · ${p[0]===42.195?"42.195":"約 "+p[0]} K`;$("msT").textContent=p[1];$("msS").textContent=p[2];
  $("msCut").hidden=!p[5];$("msCut").textContent=p[5]?`關門 ${p[5]}`:"";
  $("msRun").textContent=p[3];$("msEta").innerHTML=eta;$("msCheer").textContent=p[4];
- $("mapSheet").hidden=false;
+ $("mapSheet").hidden=false;if(window.COURSE3D)COURSE3D.focus(i);
  if(scroll&&matchMedia('(max-width:880px)').matches)$("mapScroll").scrollIntoView({block:"start",behavior:"smooth"});
  if(scroll){const el=document.querySelector(`#mapSvg .pin[data-i="${i}"]`),sc=$("mapScroll");if(el&&sc.scrollWidth>sc.clientWidth){const r=el.getBoundingClientRect(),b=sc.getBoundingClientRect();sc.scrollBy({left:r.left-b.left-b.width/2,behavior:"smooth"})}}
  save("mapPin",i)}
@@ -793,11 +818,15 @@ $("msNext").addEventListener("click",()=>pick((sel+1)%PINS.length,true));
 function scrub(){const g=G(),m=+$("mapT").value,avg=g.T?g.avg:360,D=g.T?g.D:42.195;const km=Math.min(D,m*60/avg);
  const me=$("me");me.hidden=m===0&&false;const[x,y]=at(km);me.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);me.hidden=false;
  const d=km/42.195*LEN;const done=[];for(let i=0;i<RP.length;i++){if(seg[i]<=d)done.push(RP[i]);else break}done.push([x,y]);$("rtDone").setAttribute("points",pts(done));
- $("mapClock").textContent=clock(START()+m*60);$("mapKm").textContent=km>=D-.01?(D>30?"抵達終點":"半馬抵達終點"):`約 ${km.toFixed(1)} K`;
+ if(window.COURSE3D)COURSE3D.setMe(km);$("mapClock").textContent=clock(START()+m*60);$("mapKm").textContent=km>=D-.01?(D>30?"抵達終點":"半馬抵達終點"):`約 ${km.toFixed(1)} K`;
  $("mapPace").textContent=g.T?`依你的目標 ${ft(g.T)}`:`示範配速 6'00"/km，設定目標後改用你的配速`}
 $("mapT").addEventListener("input",scrub);
 window.MAPDRAW=()=>{const g=G();$("mapT").max=g.T?Math.ceil(g.T/60):330;if(+$("mapT").value>+$("mapT").max)$("mapT").value=$("mapT").max;scrub()};
 buildMap();scrub();
+window.COURSE={R,RIVER,PINS,raw,G,pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
+$("msGo").addEventListener("click",()=>{if(sel<0||!window.COURSE3D)return;$("mapSheet").hidden=true;COURSE3D.run(sel)});
+document.addEventListener("course3d",()=>{$("msGo").hidden=false;scrub();if(sel>=0)COURSE3D.focus(sel)});
+let tried3d=false;window.LOAD3D=()=>{if(tried3d)return;tried3d=true;const t=document.createElement("canvas");if(!(t.getContext("webgl2")||t.getContext("webgl")))return;import("./course3d.js").catch(e=>{console.warn("3D 載入失敗，改用平面地圖",e)})};
 const last=load("mapPin",-1);if(last>=0)pick(last,false);
 }
 
@@ -813,7 +842,7 @@ function route(){let h=(location.hash||"#home").slice(1);const legacy={fortune:"
  if(page==="run"){curStep=h==="run"?recStep():h.slice(4);if(!STEPS.some(s=>s[0]===curStep))curStep="setup";document.querySelectorAll(".step").forEach(s=>s.hidden=s.dataset.step!==curStep);drawTrack(curStep);RUNREDRAW[curStep]();
   const cp=$("track").querySelector('[aria-current="step"]');if(cp)$("track").scrollLeft=cp.offsetLeft-40}
  if(page==="cheer"){eta()}
- if(page==="map"&&window.MAPDRAW)MAPDRAW();if(page!=="map")$("mapSheet").hidden=true;
+ if(page==="map"&&window.MAPDRAW){MAPDRAW();LOAD3D()}if(page!=="map")$("mapSheet").hidden=true;
  if(page==="home")homeToday();window.scrollTo(0,0)}
 function homeToday(){const r=recStep(),lab={setup:"從這裡開始：設定目標",fortune:"今天可以做：抽一支籤",pace:"今天可以做：配速手環",kit:"今天可以做：裝備清單",live:"今天比賽：打開賽中換算",done:"跑完了：完賽總結"}[r];$("todayRun").textContent=lab;}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-next]");if(n){location.hash="#run-"+n.dataset.next}});
