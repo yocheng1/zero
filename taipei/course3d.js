@@ -698,7 +698,7 @@ function showFin() {
   const label = full ? `${C.MODE === 'full' ? '全馬' : '半馬'}完賽` : `跑完 ${dist.toFixed(1)} 公里`;
   const hero = el('div', 'c3hero' + (ALBUM.length ? '' : ' nop'));
   if (ALBUM.length) { const best = ALBUM.filter(a => a.p).pop() || ALBUM[ALBUM.length - 1]; const im = el('img'); im.src = best.u; im.alt = '攝影師拍到的完賽照'; hero.appendChild(im); }
-  const ho = el('div', 'c3heroo'); const md = el('div', 'c3medal', full ? (C.MODE === 'full' ? '42K' : '21K') : dist.toFixed(1)); ho.append(md);
+  const ho = el('div', 'c3heroo'); 
   const hb = el('div', 'c3herot'); hb.append(el('span', '', `2026 台北馬拉松 · ${AV.name || '跑者'} #${AV.bib || ''}`), el('b', '', label + '！')); ho.append(hb); hero.appendChild(ho); finP.appendChild(hero);
   const avg = dist > .05 ? RUN.realT / dist : 0;
   const big = el('div', 'c3big'); big.append(el('small', '', '換算完賽時間'), el('b', '', ft(RUN.realT)), el('span', '', `${(full ? FULL : dist).toFixed(C.MODE === 'full' ? 3 : 2)} 公里 · ${scoreOf()} 分`)); finP.appendChild(big);
@@ -714,7 +714,7 @@ function showFin() {
   if (ALBUM.length) { const sec = el('div', 'c3sec'); const hd = el('div', 'c3sech'); hd.append(el('b', '', '賽道攝影師拍到你'), el('span', '', `${ALBUM.length} 張 · 點照片可儲存`)); sec.appendChild(hd);
     const al = el('div', 'c3album'); ALBUM.forEach((a, n) => { const b = el('button'); b.type = 'button'; b.dataset.ph = n; const im = el('img'); im.src = a.u; im.alt = `${a.km.toFixed(1)} 公里的照片`; b.appendChild(im); if (a.p) b.appendChild(el('em', '', '完美')); al.appendChild(b); }); sec.appendChild(al); finP.appendChild(sec); }
   const bt = el('div', 'c3shotb'); [['finshot', '分享限動', 'c3done'], ['again', '再跑一次', ''], ['finx', '回到地圖', '']].forEach(([a, l, c]) => { const b = el('button', c, l); b.type = 'button'; b.dataset.a = a; bt.appendChild(b); }); finP.appendChild(bt);
-  finP.scrollTop = 0;
+  finP.scrollTop = 0; ui.classList.add('fin');
   finP.hidden = false; saveGhost();
 }
 const ft = s2 => { s2 = Math.round(s2); const h = Math.floor(s2 / 3600), m = Math.floor(s2 % 3600 / 60), c = s2 % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(c).padStart(2, '0')}` : `${m}:${String(c).padStart(2, '0')}`; };
@@ -776,7 +776,7 @@ function startRun(i, opts) {
   RUN.gt = 0; RUN.trace = []; RUN.gels = 0; RUN.splits = []; RUN.lastSplitT = null; RUN.nextGel = 40 * 60; RUN.cutSaid = {}; RUN.wallSaid = 0; RUN.projAt = 0; GELS.forEach(q => { q.taken = false; q.g.visible = true; });
   RUN.startPin = i; RUN.en = 100; RUN.hi = 0; RUN.hugs = 0; RUN.shots = 0; RUN.water = 0; RUN.realT = 0; RUN.best = 9999; RUN.combo = 0; RUN.lastHi = -9; RUN.hugT = 0; RUN.tired = 0; RUN.finT = 0; ALBUM.length = 0; HERO = null; HUGS.forEach(h => h.done = false); CAMS.forEach(c => c.done = false);
   AU.init(); AU.musicOn(true); sndBtn(); if (finP) finP.hidden = true;
-  ui.classList.remove('done');
+  ui.classList.remove('done', 'fin');
   drawBibHud(); PACERS.forEach((q, j) => { q.km = 0; q.r.visible = false; }); MATS.forEach(m => m.done = false); RUN.cd = (opts && opts.cd) ? 3 : 0; RUN.intro = null; if (RUN.cd) { const c0 = new THREE.Vector3(CX, 0, CZ - 4); RUN.intro = { t0: performance.now(), t: 0, dur: 5.2, off: new THREE.Vector3(-.3, 1, .9).normalize().multiplyScalar(fitDist() * .82), l0: c0 }; cdEl.hidden = true; cdEl.textContent = '3'; introEl.hidden = false; ui.classList.add('introing'); introEl.querySelector('b').textContent = `${C.MODE === 'full' ? '全馬 42.195' : '半馬 21.0975'} 公里`; }
   RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.startKm = RUN.km;
   try { RUN.prev = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { RUN.prev = null; } meGhost.visible = false; applyAv(meGhost); { const n = nameTex('上次的你'); meGhost.userData.tag.material.map = n.t; meGhost.userData.tag.visible = true; }
@@ -909,8 +909,8 @@ function grabPhoto() { try {
   PHOTO_CAM.position.copy(rp).addScaledVector(dir, 5.6).addScaledVector(sd, .9 * side).add(new THREE.Vector3(0, .85, 0));
   PHOTO_CAM.lookAt(rp.x + dir.x * .2, rp.y + .78, rp.z + dir.z * .2);
   const src = renderer.domElement, SW = src.width, SH = src.height; PHOTO_CAM.aspect = SW / SH; PHOTO_CAM.updateProjectionMatrix();
-  const tag = runner.userData.tag, tv = tag.visible, rv = runner.visible; tag.visible = false; runner.visible = true;
-  renderer.render(scene, PHOTO_CAM);
+  const tag = runner.userData.tag, tv = tag.visible, rv = runner.visible; tag.visible = false; runner.visible = true; const bals = PACERS.map(q => q.r.userData.bal).filter(Boolean); bals.forEach(b => b.visible = false);
+  renderer.render(scene, PHOTO_CAM); bals.forEach(b => b.visible = true);
   const OW = 720, OH = 960, cv = document.createElement('canvas'); cv.width = OW; cv.height = OH; const cx = cv.getContext('2d');
   let sw = SW, sh = SH, sx = 0, sy = 0; if (SW / SH > .75) { sw = SH * .75; sx = (SW - sw) / 2; } else { sh = SW / .75; sy = (SH - sh) / 2; }
   try { cx.filter = 'contrast(1.06) saturate(1.12) brightness(1.03)'; } catch (e) {} cx.drawImage(src, sx, sy, sw, sh, 0, 0, OW, OH); cx.filter = 'none';
