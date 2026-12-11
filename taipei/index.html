@@ -145,21 +145,29 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 #mapSvg svg{display:block;width:100%;height:auto}
 .mside{position:relative}
 #mapSvg .grid line{stroke:rgba(242,242,240,.035);stroke-width:1}
-#mapSvg .river{fill:none;stroke:#1b1b1b;stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
-#mapSvg .rlab{fill:rgba(242,242,240,.28);font-size:13px;letter-spacing:.3em;text-anchor:middle}
-#mapSvg .lmb{fill:#080808;stroke:rgba(242,242,240,.42);stroke-width:1;stroke-linejoin:round}
-#mapSvg .lm text{fill:rgba(242,242,240,.4);font-size:12px;letter-spacing:.12em}
-#mapSvg .rt0{fill:none;stroke:#080808;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
-#mapSvg .rt{fill:none;stroke:rgba(242,242,240,.55);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1 6}
-#mapSvg .rtd{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+#mapScroll{background:#EAE6DE}
+#mapSvg .land{fill:#EAE6DE}
+#mapSvg .park{fill:#C9DFB4}
+#mapSvg .riverE{fill:none;stroke:#D7EAF5;stroke-width:40;stroke-linecap:round;stroke-linejoin:round}
+#mapSvg .river{fill:none;stroke:#7DB8E0;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
+#mapSvg .rlab{fill:#3d7fae;font-size:13px;letter-spacing:.3em;text-anchor:middle;font-weight:600}
+#mapSvg .lmb{stroke:#9b9488;stroke-width:.8;stroke-linejoin:round}
+#mapSvg .lmb .tp{fill:#FFFFFF}#mapSvg .lmb .sa{fill:#D9D3C8}#mapSvg .lmb .sb{fill:#C3BCB0}
+#mapSvg .lmb ellipse,#mapSvg .lmb circle{fill:none;stroke:#8f887d;stroke-width:2}
+#mapSvg .lmb ellipse:first-child{fill:#C96A4A;stroke:#a85338}#mapSvg .lmb ellipse+ellipse{fill:#9CCB86;stroke:#fff}
+#mapSvg .lmb polyline,#mapSvg .lmb line{fill:none;stroke:#8f887d;stroke-width:1.5}
+#mapSvg .lm text{fill:#7a7368;font-size:12px;letter-spacing:.1em;font-weight:600}
+#mapSvg .rt0{fill:none;stroke:#fff;stroke-width:11;stroke-linejoin:round;stroke-linecap:round}
+#mapSvg .rt{fill:none;stroke:#E8452C;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;opacity:.45}
+#mapSvg .rtd{fill:none;stroke:#E8452C;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
 #mapSvg .pin{cursor:pointer;outline:none}
-#mapSvg .pin line{stroke:rgba(242,242,240,.5);stroke-width:1}
-#mapSvg .pin circle{fill:#080808;stroke:var(--ink);stroke-width:1.5;transition:fill .15s}
-#mapSvg .pin text{fill:var(--ink);font-size:12px;font-weight:700;letter-spacing:.02em}
-#mapSvg .pin .pl{font-size:14px;font-weight:600;letter-spacing:.04em;paint-order:stroke;stroke:#080808;stroke-width:4px;opacity:.75}
-#mapSvg .pin:hover circle,#mapSvg .pin:focus-visible circle{fill:#222}
-#mapSvg .pin.on circle{fill:var(--ink)}#mapSvg .pin.on text{fill:#080808}#mapSvg .pin.on .pl{fill:var(--ink);opacity:1;font-size:16px}
-#me circle{fill:var(--ink)}#me .halo{fill:rgba(242,242,240,.16);animation:pulse 1.6s ease-out infinite}
+#mapSvg .pin line{stroke:#6f685d;stroke-width:1.2}
+#mapSvg .pin circle{fill:#fff;stroke:#E8452C;stroke-width:2;transition:fill .15s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+#mapSvg .pin text{fill:#E8452C;font-size:12px;font-weight:800;letter-spacing:.02em}
+#mapSvg .pin .pl{fill:#1c1a17;font-size:14px;font-weight:700;letter-spacing:.04em;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+#mapSvg .pin:hover circle,#mapSvg .pin:focus-visible circle{fill:#FFE9E3}
+#mapSvg .pin.on circle{fill:#E8452C;stroke:#fff}#mapSvg .pin.on text{fill:#fff}#mapSvg .pin.on .pl{fill:#1c1a17;font-size:16px}
+#me circle{fill:#1c1a17;stroke:#fff;stroke-width:2}#me .halo{fill:rgba(232,69,44,.25);stroke:none;animation:pulse 1.6s ease-out infinite}
 @keyframes pulse{from{r:6;opacity:1}to{r:22;opacity:0}}
 @media(prefers-reduced-motion:reduce){#me .halo{animation:none}}
 .mside{display:grid;align-content:start}
@@ -167,7 +175,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 .mtime .row{display:flex;align-items:baseline;gap:14px}
 .mtime .ck{font-size:34px;font-weight:700;letter-spacing:-.02em}
 .mtime .km{font-size:12px;letter-spacing:.16em;color:var(--mut)}
-.mtime input[type=range]{width:100%;accent-color:#F2F2F0;min-height:32px}
+.mtime input[type=range]{width:100%;accent-color:#E8452C;min-height:32px}
 .mtime small{font-size:12px;color:var(--mut)}
 #mapList{list-style:none;margin:0;padding:6px 0;max-height:520px;overflow:auto}
 #mapList button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px 1fr auto;gap:8px;width:100%;padding:11px 20px;font-size:15px;border-bottom:1px solid rgba(242,242,240,.06)}
@@ -180,11 +188,11 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 .msheet .no{font-size:10px;letter-spacing:.3em;color:var(--mut)}
 .msheet h3{font-size:30px;margin:4px 0 0}
 .msheet .sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:4px}
-.msheet .cut{font-size:12px;font-weight:700;letter-spacing:.06em;background:var(--ink);color:var(--bg);padding:2px 8px}
+.msheet .cut{font-size:12px;font-weight:700;letter-spacing:.06em;background:#E8452C;color:#fff;padding:2px 8px}
 .msheet .blk{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}
 .msheet .blk .lb{margin:0}
 .msheet .blk p{margin:0;font-size:15px;line-height:1.7}
-.msheet .t{font-size:30px;font-weight:700;letter-spacing:-.02em;background:var(--ink);color:var(--bg);padding:0 8px;justify-self:start;display:inline-block}
+.msheet .t{font-size:30px;font-weight:700;letter-spacing:-.02em;background:#E8452C;color:#fff;padding:0 8px;justify-self:start;display:inline-block}
 .msheet small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
 .msheet a{color:var(--ink)}
 .msheet .x{position:absolute;right:10px;top:10px;all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;font-size:20px;opacity:.7}
@@ -685,6 +693,7 @@ $("bf").addEventListener("input",drawBib);
 {
 const R=[[25.0375,121.5645],[25.0381,121.5590],[25.0383,121.5490],[25.0379,121.5350],[25.0376,121.5240],[25.0393,121.5188],[25.0352,121.5193],[25.0350,121.5226],[25.0307,121.5229],[25.0315,121.5130],[25.0324,121.5076],[25.0455,121.5084],[25.0461,121.5131],[25.0405,121.5131],[25.0398,121.5182],[25.0450,121.5200],[25.0525,121.5221],[25.0625,121.5225],[25.0712,121.5226],[25.0785,121.5246],[25.0812,121.5300],[25.0821,121.5430],[25.0812,121.5560],[25.0782,121.5640],[25.0722,121.5760],[25.0662,121.5880],[25.0592,121.6050],[25.0578,121.6165],[25.0560,121.6112],[25.0588,121.6002],[25.0561,121.5882],[25.0601,121.5762],[25.0690,121.5642],[25.0742,121.5522],[25.0700,121.5632],[25.0622,121.5700],[25.0560,121.5672],[25.0519,121.5661],[25.0511,121.5560],[25.0496,121.5527]];
 const RIVER=[[25.0548,121.6230],[25.0575,121.6090],[25.0603,121.5995],[25.0574,121.5895],[25.0590,121.5800],[25.0628,121.5720],[25.0705,121.5650],[25.0762,121.5530],[25.0778,121.5400],[25.0748,121.5280],[25.0722,121.5225],[25.0700,121.5150]];
+const PARKS=[[25.0300,121.5355,46,22],[25.0350,121.5215,26,14],[25.0720,121.5245,30,14],[25.0600,121.5990,60,16],[25.0575,121.5870,50,14],[25.0640,121.5720,54,16],[25.0730,121.5560,56,16],[25.0700,121.5300,40,12],[25.0400,121.5155,16,10]];
 const LM=[["台北101",25.0336,121.5648,.10,.10,120,"tower"],["市政府",25.0378,121.5622,.28,.16,22,"box"],["中正紀念堂",25.0347,121.5216,.16,.16,30,"roof"],["總統府",25.0400,121.5117,.30,.14,20,"tower2"],["圓山大飯店",25.0793,121.5262,.24,.12,26,"roof"],["美麗華",25.0836,121.5577,.20,.14,14,"wheel"],["臺北田徑場",25.0489,121.5517,.30,.22,4,"track"],["小巨蛋",25.0516,121.5497,.18,.16,12,"box"]];
 // [km, 名稱, 一句, 跑者攻略, 親友加油, 關門]
 const PINS=[
@@ -744,7 +753,7 @@ const RP=R.map(S);const seg=[0];for(let i=1;i<RP.length;i++)seg.push(seg[i-1]+Ma
 function at(km){const d=Math.max(0,Math.min(1,km/42.195))*LEN;let i=1;while(i<seg.length-1&&seg[i]<d)i++;const t=(d-seg[i-1])/(seg[i]-seg[i-1]||1);return[RP[i-1][0]+(RP[i][0]-RP[i-1][0])*t,RP[i-1][1]+(RP[i][1]-RP[i-1][1])*t]}
 const pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
 function box(la,lo,w,d,h){const c=raw([la,lo]);const g=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>SG([c[0]+u,c[1]+v]));const t=g.map(([x,y])=>[x,y-h]);
- return `<polygon points="${pts([g[0],g[1],t[1],t[0]])}"/><polygon points="${pts([g[1],g[2],t[2],t[1]])}"/><polygon points="${pts([g[2],g[3],t[3],t[2]])}"/><polygon points="${pts([g[3],g[0],t[0],t[3]])}"/><polygon points="${pts(t)}"/>`}
+ return `<polygon class="sa" points="${pts([g[0],g[1],t[1],t[0]])}"/><polygon class="sb" points="${pts([g[1],g[2],t[2],t[1]])}"/><polygon class="sa" points="${pts([g[2],g[3],t[3],t[2]])}"/><polygon class="sb" points="${pts([g[3],g[0],t[0],t[3]])}"/><polygon class="tp" points="${pts(t)}"/>`}
 function lm([n,la,lo,w,d,h,k]){const[x,y]=S([la,lo]);let s="";
  if(k==="track"){s=`<ellipse cx="${x}" cy="${y}" rx="${w*SC}" ry="${d*SC*SQ}"/><ellipse cx="${x}" cy="${y}" rx="${w*SC*.72}" ry="${d*SC*SQ*.62}"/>`}
  else if(k==="wheel"){s=box(la,lo,w,d,h)+`<circle cx="${x+6}" cy="${y-h-26}" r="26"/><line x1="${x+6}" y1="${y-h-26}" x2="${x+6}" y2="${y-h}"/>`}
@@ -752,7 +761,9 @@ function lm([n,la,lo,w,d,h,k]){const[x,y]=S([la,lo]);let s="";
  return `<g class="lm"><g class="lmb">${s}</g><text x="${x}" y="${y+16}" text-anchor="middle">${n}</text></g>`}
 function buildMap(){
  let h=`<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" role="img" aria-label="台北馬全馬賽道示意圖">`;
- h+=`<polyline class="river" points="${pts(RIVER.map(S))}"/><text class="rlab" x="${S([25.0768,121.5465])[0]}" y="${S([25.0768,121.5465])[1]-18}">基隆河</text>`;
+ h+=`<rect class="land" x="0" y="0" width="${VW}" height="${VH}"/>`;
+ h+=PARKS.map(([la,lo,rx,ry])=>{const[x,y]=S([la,lo]);return `<ellipse class="park" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`}).join("");
+ h+=`<polyline class="riverE"  points="${pts(RIVER.map(S))}"/><polyline class="river" points="${pts(RIVER.map(S))}"/><text class="rlab" x="${S([25.0768,121.5465])[0]}" y="${S([25.0768,121.5465])[1]-18}">基隆河</text>`;
  h+=LM.slice().sort((a,b)=>S([a[1],a[2]])[1]-S([b[1],b[2]])[1]).map(lm).join("");
  h+=`<polyline class="rt0" points="${pts(RP)}"/><polyline class="rt" points="${pts(RP)}"/><polyline class="rtd" id="rtDone" points=""/>`;
  h+=PINS.map((p,i)=>{const[x,y]=at(p[0]);return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="${String(i+1).padStart(2,"0")} ${p[1]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line x1="0" y1="0" x2="0" y2="-26"/><circle cy="-40" r="15"/><text y="-36" text-anchor="middle">${String(i+1).padStart(2,"0")}</text><text class="pl" x="21" y="-36">${p[1]}</text></g>`}).join("");
