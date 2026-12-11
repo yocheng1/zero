@@ -202,6 +202,18 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 .c3pad .c3go.on{transform:scale(.95);background:#d23b23}
 .c3keys{position:absolute;right:12px;bottom:28px;font-size:12px;padding:6px 12px;border-radius:99px;color:rgba(60,60,67,.7)}
 @media(max-width:880px){.c3keys{display:none}#mapScroll.is3d{min-height:66vh}.c3km{font-size:26px}.c3hud{padding:10px 14px 10px 10px}.c3ring,.c3ring svg{width:50px;height:50px}.c3msg{top:auto;bottom:96px}}
+.c3pc{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--sh)}
+.c3pc button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(120,120,128,.14);font-size:22px;font-weight:600;color:#1c1c1e;display:grid;place-items:center}
+.c3pc span{display:grid;justify-items:center;min-width:70px;line-height:1.1}.c3pc small{font-size:11px;color:rgba(60,60,67,.6)}.c3pc b{font-size:18px;font-variant-numeric:tabular-nums}
+.c3grab{position:absolute;right:16px;bottom:96px;border:0;border-radius:99px;padding:12px 20px;font-size:16px;font-weight:700;background:#fff;color:#2C63A8;box-shadow:var(--sh);animation:pop .3s cubic-bezier(.2,.9,.3,1.4)}
+.c3grab[hidden]{display:none}.c3grab.ok{background:#2C63A8;color:#fff}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.c3water{font-size:12.5px;font-weight:600;color:#2C63A8}
+.c3seg{display:flex;margin-top:8px;background:rgba(120,120,128,.14);border-radius:9px;padding:2px;width:max-content}
+.c3seg button{border:0;background:transparent;font-size:13px;font-weight:600;padding:5px 16px;border-radius:7px;color:#1c1c1e}
+.c3seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.c3title{pointer-events:auto}
+@media(max-width:880px){.c3pc{bottom:92px}.c3grab{bottom:160px;right:50%;transform:translateX(50%)}}
 .run3d{width:100%;background:#E8452C;border-color:#E8452C;color:#fff}
 .c3title{display:none}
 .c3list{display:none}
@@ -467,7 +479,7 @@ body.full .msheet .nav2 button{border:0;border-radius:12px;background:rgba(120,1
 </div></section>
 <!-- ============ 賽道地圖 ============ -->
 <section class="page" id="map" hidden><div class="wrap">
-<div class="phead"><h1>賽道地圖</h1><p>全馬 42.195 公里，從市民廣場跑到臺北田徑場。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。</p></div>
+<div class="phead"><h1>賽道地圖</h1><p id="mapIntro"></p><div class="chips" id="crsSeg" style="margin-top:14px"><label><input type="radio" name="crs" value="full"><span>全馬 42.195K</span></label><label><input type="radio" name="crs" value="half"><span>半馬 21.0975K</span></label></div></div>
 <div class="mapwrap">
 <div id="mapScroll"><div id="mapSvg"></div></div>
 <div class="mside">
@@ -484,7 +496,7 @@ body.full .msheet .nav2 button{border:0;border-radius:12px;background:rgba(120,1
 <ol id="mapList" aria-label="賽道點位清單"></ol>
 </div>
 </div>
-<p class="mnote">示意圖，不按實際比例。公里數是大約位置；大會沿線約每 2.5～3 公里設一個補給站，10K 前以水為主，之後水站和有食物的補給站交錯。關門時間、補給位置和交通管制請以臺北馬拉松官網公告為準。</p>
+<p class="mnote">路線依 2026 競賽規程的路名順序畫出，公里數用官方關門點校正，位置為近似。大會沿線約每 2.5～3 公里設一個補給站，地圖上的補給站是示意位置。關門時間、補給位置和交通管制請以臺北馬拉松官網公告為準。</p>
 </div>
 
 </section>
@@ -762,58 +774,63 @@ $("bf").addEventListener("input",drawBib);
 
 // ================= 賽道地圖 =================
 {
-const R=[[25.0375,121.5645],[25.0381,121.5590],[25.0383,121.5490],[25.0379,121.5350],[25.0376,121.5240],[25.0393,121.5188],[25.0352,121.5193],[25.0350,121.5226],[25.0307,121.5229],[25.0315,121.5130],[25.0324,121.5076],[25.0455,121.5084],[25.0461,121.5131],[25.0405,121.5131],[25.0398,121.5182],[25.0450,121.5200],[25.0525,121.5221],[25.0625,121.5225],[25.0712,121.5226],[25.0785,121.5246],[25.0812,121.5300],[25.0821,121.5430],[25.0812,121.5560],[25.0782,121.5640],[25.0722,121.5760],[25.0662,121.5880],[25.0592,121.6050],[25.0578,121.6165],[25.0560,121.6112],[25.0588,121.6002],[25.0561,121.5882],[25.0601,121.5762],[25.0690,121.5642],[25.0742,121.5522],[25.0700,121.5632],[25.0622,121.5700],[25.0560,121.5672],[25.0519,121.5661],[25.0511,121.5560],[25.0496,121.5527]];
-const RIVER=[[25.0548,121.6230],[25.0575,121.6090],[25.0603,121.5995],[25.0574,121.5895],[25.0590,121.5800],[25.0628,121.5720],[25.0705,121.5650],[25.0762,121.5530],[25.0778,121.5400],[25.0748,121.5280],[25.0722,121.5225],[25.0700,121.5150]];
-const PARKS=[[25.0300,121.5355,46,22],[25.0350,121.5215,26,14],[25.0720,121.5245,30,14],[25.0600,121.5990,60,16],[25.0575,121.5870,50,14],[25.0640,121.5720,54,16],[25.0730,121.5560,56,16],[25.0700,121.5300,40,12],[25.0400,121.5155,16,10]];
-const LM=[["台北101",25.0336,121.5648,.10,.10,120,"tower"],["市政府",25.0378,121.5622,.28,.16,22,"box"],["中正紀念堂",25.0347,121.5216,.16,.16,30,"roof"],["總統府",25.0400,121.5117,.30,.14,20,"tower2"],["圓山大飯店",25.0793,121.5262,.24,.12,26,"roof"],["美麗華",25.0836,121.5577,.20,.14,14,"wheel"],["臺北田徑場",25.0489,121.5517,.30,.22,4,"track"],["小巨蛋",25.0516,121.5497,.18,.16,12,"box"]];
+// 路線資料：依 2026 競賽規程的路名順序與關門點校正公里數（位置為依路口座標的近似）
+const MODE=(()=>{try{const v=JSON.parse(localStorage.getItem("toybox.course"));if(v==="full"||v==="half")return v}catch(e){}return(load("prof",{}).dist||"42.195")==="21.0975"?"half":"full"})();
+const RIVER=[[25.0700,121.5150],[25.0722,121.5225],[25.0750,121.5300],[25.0772,121.5400],[25.0770,121.5480],[25.0742,121.5560],[25.0700,121.5640],[25.0652,121.5700],[25.0607,121.5760],[25.0586,121.5840],[25.0579,121.5920],[25.0596,121.6000],[25.0590,121.6080],[25.0566,121.6180],[25.0552,121.6240]];
+// 共用前段：市民廣場 → 仁愛路 → 景福門 → 中山南路 → 信義路 → 杭州南路
+const HEAD=[[25.0383,121.5627,"市民廣場"],[25.0378,121.5612],[25.0380,121.5575],[25.0377,121.5490],[25.0378,121.5372],[25.0381,121.5290],[25.0386,121.5240],[25.0397,121.5192],[25.0336,121.5196],[25.0336,121.5232],[25.0300,121.5229]];
+const NORTH=[[25.0452,121.5198],[25.0522,121.5222],[25.0627,121.5225],[25.0708,121.5227],[25.0731,121.5228,"中山橋尾"],[25.0784,121.5257],[25.0806,121.5330],[25.0818,121.5420],[25.0822,121.5480],[25.0815,121.5560],[25.0797,121.5603],[25.0762,121.5622]];
+const COURSES={
+ full:{name:"全馬",dist:42.195,start:6.5*3600,limit:"12:00",
+  R:HEAD.concat([[25.0301,121.5181],[25.0327,121.5145],[25.0354,121.5105],[25.0368,121.5078],[25.0462,121.5086],[25.0463,121.5131],[25.0403,121.5129],[25.0398,121.5190,"景福門"]],NORTH,[[25.0716,121.5680],[25.0670,121.5742,"環東出口"],[25.0640,121.5790],[25.0608,121.5860],[25.0598,121.5930],[25.0614,121.6000],[25.0608,121.6080],[25.0580,121.6140],[25.0556,121.6150],[25.0549,121.6176,"折返"],[25.0553,121.6120],[25.0570,121.6080],[25.0581,121.6000],[25.0562,121.5920],[25.0568,121.5840],[25.0590,121.5762],[25.0636,121.5702],[25.0684,121.5642],[25.0726,121.5555],[25.0684,121.5642],[25.0636,121.5702],[25.0612,121.5722,"基6"],[25.0562,121.5692],[25.0520,121.5672,"塔悠南京"],[25.0516,121.5600],[25.0513,121.5540],[25.0496,121.5522,"終點"]]),
+  anchors:{"市民廣場":0,"景福門":10,"中山橋尾":14.1,"環東出口":20.4,"折返":26.8,"基6":38.6,"塔悠南京":40,"終點":42.195},
+  elev:[[20.55,21.25,25.85,26.35,1.1]]},
+ half:{name:"半馬",dist:21.0975,start:7*3600,limit:"10:00",
+  R:HEAD.concat([[25.0281,121.5227,"金華折返"],[25.0300,121.5229],[25.0301,121.5181],[25.0336,121.5194],[25.0398,121.5190,"景福門"]],NORTH,[[25.0716,121.5680],[25.0664,121.5738,"麥帥匝道"],[25.0636,121.5770],[25.0604,121.5792],[25.0566,121.5780],[25.0532,121.5744],[25.0520,121.5672],[25.0517,121.5612,"終點"]]),
+  anchors:{"市民廣場":0,"景福門":7.1,"中山橋尾":11.1,"麥帥匝道":17.9,"終點":21.0975},
+  elev:[[18.2,18.6,19.1,19.5,.45]]}
+};
+const CRS=COURSES[MODE];
+const R=CRS.R.map(p=>[p[0],p[1]]);
+// 依關門點把每個轉折點換算成大會公里數
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const GD=[0];for(let i=1;i<R.length;i++)GD.push(GD[i-1]+hav(R[i-1],R[i]));
+const AN=CRS.R.map((p,i)=>p[2]&&CRS.anchors[p[2]]!==undefined?[i,CRS.anchors[p[2]]]:null).filter(Boolean);
+const KM=GD.map((g,i)=>{let a=AN[0],b=AN[AN.length-1];for(let j=1;j<AN.length;j++)if(AN[j][0]>=i){a=AN[j-1];b=AN[j];break}return a[1]+(g-GD[a[0]])/((GD[b[0]]-GD[a[0]])||1)*(b[1]-a[1])});
+const KMOF=name=>KM[CRS.R.findIndex(p=>p[2]===name)];
+const vk=i=>Math.round(KM[i]*10)/10;
 // [km, 名稱, 一句, 跑者攻略, 親友加油, 關門]
-const PINS=[
-[0,"市民廣場","起點",
-"全馬 06:30 鳴槍，後面分區的人要過幾分鐘才會過起跑線。前 1 公里人很多，別急著鑽來鑽去，順著人潮先找到節奏。",
-"捷運市政府站或台北101/世貿站。起跑區只有跑者能進，親友在仁愛路沿線比較好找人。",""],
-[3,"仁愛路","林蔭直線",
-"又平又寬，是全場最容易跑太快的地方。前 5 公里比目標配速慢 5～10 秒，後面才有本錢。",
-"捷運國父紀念館站、忠孝敦化站，往南走到仁愛路。分隔島兩側都有人，記得先講好站哪一邊。",""],
-[7,"中正紀念堂","連續轉彎",
-"中山南路、信義路、杭州南路、愛國東路，一段裡面轉好幾個彎。跑轉彎內側可以省下不少距離。",
-"捷運中正紀念堂站，出站就在賽道旁。",""],
-[9,"中華路","西門町北上",
-"從愛國西路轉進中華路一段往北，接忠孝西路、重慶南路。路面平，穩穩跑就好。",
-"捷運小南門站或西門站。",""],
-[10,"景福門","第一個關門點",
-"凱達格蘭大道接中山南路，大約 10 公里處，要在 07:48 前通過。照 5:30 內完賽的配速跑，這裡很寬裕。",
-"捷運臺大醫院站，凱道兩側視野開闊，很好拍照。","約 10K · 07:48"],
-[13,"中山北路","長直線",
-"中山北路一到三段，一條長直線往北，兩旁有樹。跑在路中間的人最多，靠邊一點比較不會被擋。",
-"捷運中山站、雙連站、民權西路站都能走到，是親友最好安排的一段。",""],
-[15,"中山橋","過河小坡",
-"過基隆河的橋會有一個小上坡，縮小步伐、維持呼吸節奏，下坡再把速度放回來。",
-"捷運圓山站，美術館這一側。",""],
-[18,"大直","北安路、明水路",
-"從中山北路四段右轉北安路，接明水路、樂群一路。轉彎多，剛過半程前，是補給和檢查身體的好時機。",
-"捷運劍南路站，美麗華附近。",""],
-[20.4,"堤頂大道","第二個關門點",
-"約 20.4 公里處，要在 09:09 前通過。半馬的人從這一帶分開往麥帥一橋、南京東路終點。",
-"捷運港墘站往堤頂大道走。","約 20.4K · 09:09"],
-[23,"環東高架","全場最大爬坡",
-"從匝道爬上環東高架，是全馬最明顯的上坡，高架上風也大。上坡縮小步伐、別追配速，掉的時間在平路慢慢補。",
-"高架上禁止行人進入，親友沒辦法在這段加油。",""],
-[26.8,"經貿一路","折返點",
-"下匝道到南港經貿一路折返，關門時間 09:59。折返時看得到對向的跑者，可以找找認識的人互相打氣。",
-"捷運南港軟體園區站。","約 26.8K · 09:59"],
-[31,"南湖、成美河濱","撞牆區開始",
-"從疏散門下到左岸河濱，進出都有短坡。河濱沒有遮蔽、加油的人也少，把剩下的路切成一公里一公里來跑。",
-"河濱公園不好到，建議改去觀山或迎風河濱。",""],
-[35.5,"迎風河濱","河濱折返",
-"沿河濱往西到迎風河濱，再折回觀山河濱。這段最需要親友，聽到加油聲記得揮手。",
-"從塔悠路一帶的疏散門走進河濱，比捷運站近。早點到，河濱裡面要走一段。",""],
-[40,"塔悠路、南京東路","最後兩公里",
-"從塔悠疏散門出來有一段短坡，接塔悠路、南京東路往西。剩兩公里，可以開始收回留下來的力氣。",
-"捷運南京三民站，或往西到台北小巨蛋站。",""],
-[42.195,"臺北田徑場","終點",
-"轉進田徑場就是最後一圈的跑道，衝線時抬頭，留給鏡頭。全馬限時 5 小時 30 分，12:00 關門。",
-"捷運台北小巨蛋站。終點區有管制，在南京東路沿線等，跑完再約地方見面。","42.195K · 12:00"]
+const PINS=MODE==="full"?[
+[0,"市民廣場","起點","全馬 06:30 鳴槍，後面分區的人要過幾分鐘才會過起跑線。前 1 公里人很多，別急著鑽來鑽去，順著人潮先找到節奏。","捷運市政府站或台北101/世貿站。起跑區只有跑者能進，親友在仁愛路沿線比較好找人。",""],
+[vk(4),"仁愛路","林蔭直線","又平又寬，是全場最容易跑太快的地方。前 5 公里比目標配速慢 5～10 秒，後面才有本錢。","捷運國父紀念館站、忠孝敦化站，往南走到仁愛路。分隔島兩側都有人，記得先講好站哪一邊。",""],
+[vk(9),"中正紀念堂","連續轉彎","中山南路、信義路、杭州南路、愛國東路，一段裡面轉好幾個彎。跑轉彎內側可以省下不少距離。","捷運中正紀念堂站，出站就在賽道旁。",""],
+[vk(14),"中華路","西門町北上","沿愛國西路經過南門、小南門，轉進中華路一段往北，再接忠孝西路、重慶南路。","捷運小南門站或西門站。",""],
+[10,"景福門","第一個關門點","凱達格蘭大道接中山南路的景福門圓環，約 10 公里，07:48 關門。","捷運臺大醫院站，凱道兩側視野開闊，很好拍照。","約 10K · 07:48"],
+[vk(21),"中山北路","長直線","中山北路一到三段，一條長直線往北，兩旁有樹。跑在路中間的人最多，靠邊一點比較不會被擋。","捷運中山站、雙連站、民權西路站都能走到，是親友最好安排的一段。",""],
+[14.1,"中山橋","第二個關門點","過基隆河的橋有一個小上坡。中山橋尾約 14.1 公里，08:19 關門。","捷運圓山站，美術館這一側。","約 14.1K · 08:19"],
+[vk(28),"大直","北安路、明水路","從中山北路四段右轉北安路，接明水路、樂群一路。轉彎多，適合補給和檢查身體。","捷運劍南路站，美麗華附近。",""],
+[20.4,"堤頂大道","第三個關門點","堤頂大道與環東堤頂出口，約 20.4 公里，09:09 關門。接著就要上環東高架。","捷運港墘站往堤頂大道走。","約 20.4K · 09:09"],
+[vk(36),"環東高架","全場最大爬坡","從匝道爬上環東高架，是全馬最明顯的上坡，高架上風也大。上坡縮小步伐、別追配速。","高架上禁止行人進入，親友沒辦法在這段加油。",""],
+[26.8,"經貿一路","折返點","下匝道到經貿一路折返，約 26.8 公里，09:59 關門。折返時看得到對向的跑者。","捷運南港軟體園區站。","約 26.8K · 09:59"],
+[vk(44),"南湖、成美河濱","撞牆區開始","從基 1 經貿疏散門下到左岸河濱，進出都有短坡。河濱沒有遮蔽、加油的人也少，把剩下的路切成一公里一公里來跑。","河濱公園不好到，建議改去觀山或迎風河濱。",""],
+[vk(49),"迎風河濱","河濱折返","沿左岸河濱往西到迎風河濱，再折回觀山河濱。這段最需要親友，聽到加油聲記得揮手。","從塔悠路一帶的疏散門走進河濱。早點到，河濱裡面要走一段。",""],
+[38.6,"塔悠疏散門","第五個關門點","基 6 號塔悠疏散門，約 38.6 公里，11:31 關門。出疏散門有一段短坡。","捷運南京三民站往塔悠路走。","約 38.6K · 11:31"],
+[40,"南京東路","第六個關門點","塔悠路接南京東路五段，約 40 公里，11:42 關門。剩兩公里，往西直直跑。","捷運南京三民站，或往西到台北小巨蛋站。","約 40K · 11:42"],
+[42.195,"臺北田徑場","終點","轉進田徑場就是最後的跑道，衝線時抬頭，留給鏡頭。全馬限時 5 小時 30 分，12:00 關門。","捷運台北小巨蛋站。終點區有管制，在南京東路沿線等，跑完再約地方見面。","42.195K · 12:00"]
+]:[
+[0,"市民廣場","起點","半馬 07:00 起跑，比全馬晚 30 分鐘。前 1 公里人很多，先順著人潮找到節奏。","捷運市政府站或台北101/世貿站，親友在仁愛路沿線比較好找人。",""],
+[vk(4),"仁愛路","林蔭直線","又平又寬，最容易跑太快。前 3 公里比目標配速慢一點，後面才有本錢。","捷運國父紀念館站、忠孝敦化站，往南走到仁愛路。",""],
+[KMOF("金華折返")?Math.round(KMOF("金華折返")*10)/10:5.6,"杭州南路","金華街折返","中山南路、信義路、杭州南路，過金華街口折返，再接愛國東路。折返時減速，用小步轉身。","捷運中正紀念堂站，出站就在賽道旁。",""],
+[7.1,"景福門","第一個關門點","中山南路接凱達格蘭大道，約 7.1 公里，08:00 關門。","捷運臺大醫院站，凱道兩側視野開闊。","約 7.1K · 08:00"],
+[vk(17),"中山北路","長直線","中山北路一到三段，一條長直線往北。靠邊一點比較不會被擋。","捷運中山站、雙連站、民權西路站，是親友最好安排的一段。",""],
+[11.1,"中山橋","第二個關門點","過基隆河的小上坡。中山橋尾約 11.1 公里，08:34 關門。","捷運圓山站，美術館這一側。","約 11.1K · 08:34"],
+[vk(24),"大直","北安路、明水路","右轉北安路，接明水路、樂群一路。剛好是後半段的開始，檢查一下呼吸和步頻。","捷運劍南路站，美麗華附近。",""],
+[17.9,"堤頂大道","第三個關門點","堤頂大道麥帥二橋匝道旁，約 17.9 公里，09:32 關門。接著上麥帥一橋。","捷運港墘站往堤頂大道走。","約 17.9K · 09:32"],
+[vk(31),"麥帥一橋","過河上坡","半馬最明顯的上坡，過了橋就接南京東路。上坡縮小步伐，下橋再加速。","橋上不能停留，親友建議在南京東路等。",""],
+[21.0975,"南京東路四段","終點","終點在南京東路四段，不越過健康路口。半馬限時 3 小時，10:00 關門。","捷運南京三民站或台北小巨蛋站。","21.0975K · 10:00"]
 ];
+const PARKS=[[25.0300,121.5355,46,22],[25.0350,121.5215,26,14],[25.0720,121.5245,30,14],[25.0600,121.5990,60,16],[25.0575,121.5870,50,14],[25.0640,121.5720,54,16],[25.0730,121.5560,56,16],[25.0700,121.5300,40,12],[25.0400,121.5155,16,10]];
+const LM=[["台北101",25.0336,121.5648,.10,.10,120,"tower"],["市政府",25.0358,121.5640,.28,.16,22,"box"],["中正紀念堂",25.0347,121.5216,.16,.16,30,"roof"],["總統府",25.0400,121.5117,.30,.14,20,"tower2"],["圓山大飯店",25.0793,121.5262,.24,.12,26,"roof"],["美麗華",25.0836,121.5577,.20,.14,14,"wheel"],["臺北田徑場",25.0489,121.5517,.30,.22,4,"track"],["小巨蛋",25.0516,121.5497,.18,.16,12,"box"]];
 const RAD=0.52,SQ=0.74,SC=78;
 const raw=([la,lo])=>{const x=(lo-121.565)*101,y=(la-25.055)*111;return[x*Math.cos(RAD)-y*Math.sin(RAD),x*Math.sin(RAD)+y*Math.cos(RAD)]};
 const all=R.concat(RIVER).map(raw);const minX=Math.min(...all.map(p=>p[0])),maxX=Math.max(...all.map(p=>p[0])),minY=Math.min(...all.map(p=>p[1])),maxY=Math.max(...all.map(p=>p[1]));
@@ -821,7 +838,7 @@ const PAD=90;const VW=(maxX-minX)*SC+PAD*2,VH=(maxY-minY)*SC*SQ+PAD*2+60;
 const S=([la,lo])=>{const[a,b]=raw([la,lo]);return[(a-minX)*SC+PAD,(maxY-b)*SC*SQ+PAD+60]};
 const SG=([a,b])=>[(a-minX)*SC+PAD,(maxY-b)*SC*SQ+PAD+60];
 const RP=R.map(S);const seg=[0];for(let i=1;i<RP.length;i++)seg.push(seg[i-1]+Math.hypot(RP[i][0]-RP[i-1][0],RP[i][1]-RP[i-1][1]));const LEN=seg[seg.length-1];
-function at(km){const d=Math.max(0,Math.min(1,km/42.195))*LEN;let i=1;while(i<seg.length-1&&seg[i]<d)i++;const t=(d-seg[i-1])/(seg[i]-seg[i-1]||1);return[RP[i-1][0]+(RP[i][0]-RP[i-1][0])*t,RP[i-1][1]+(RP[i][1]-RP[i-1][1])*t]}
+function at(km){km=Math.max(0,Math.min(CRS.dist,km));let i=1;while(i<KM.length-1&&KM[i]<km)i++;const t=(km-KM[i-1])/((KM[i]-KM[i-1])||1);return[RP[i-1][0]+(RP[i][0]-RP[i-1][0])*t,RP[i-1][1]+(RP[i][1]-RP[i-1][1])*t]}
 const pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
 function box(la,lo,w,d,h){const c=raw([la,lo]);const g=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>SG([c[0]+u,c[1]+v]));const t=g.map(([x,y])=>[x,y-h]);
  return `<polygon class="sa" points="${pts([g[0],g[1],t[1],t[0]])}"/><polygon class="sb" points="${pts([g[1],g[2],t[2],t[1]])}"/><polygon class="sa" points="${pts([g[2],g[3],t[3],t[2]])}"/><polygon class="sb" points="${pts([g[3],g[0],t[0],t[3]])}"/><polygon class="tp" points="${pts(t)}"/>`}
@@ -840,14 +857,14 @@ function buildMap(){
  h+=PINS.map((p,i)=>{const[x,y]=at(p[0]);return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="${String(i+1).padStart(2,"0")} ${p[1]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line x1="0" y1="0" x2="0" y2="-26"/><circle cy="-40" r="15"/><text y="-36" text-anchor="middle">${String(i+1).padStart(2,"0")}</text><text class="pl" x="21" y="-36">${p[1]}</text></g>`}).join("");
  h+=`<g id="me" hidden><circle r="16" class="halo"/><circle r="6"/></g></svg>`;
  $("mapSvg").innerHTML=h;
- $("mapList").innerHTML=PINS.map((p,i)=>`<li><button type="button" data-i="${i}"><b>${String(i+1).padStart(2,"0")}</b><span>${p[1]}</span><em>${p[0]===42.195?"42.2":p[0]}K</em></button></li>`).join("");
+ $("mapList").innerHTML=PINS.map((p,i)=>`<li><button type="button" data-i="${i}"><b>${String(i+1).padStart(2,"0")}</b><span>${p[1]}</span><em>${Math.round(p[0]*10)/10}K</em></button></li>`).join("");
 }
 let sel=-1;
-const START=()=>G().D>30?6.5*3600:7*3600;
+const START=()=>CRS.start;const MATCH=()=>{const g=G();return g.T&&Math.abs(g.D-CRS.dist)<1};
 const clock=s=>{s=Math.round(s/60)*60;return `${String(Math.floor(s/3600)%24).padStart(2,"0")}:${String(Math.floor(s%3600/60)).padStart(2,"0")}`};
 function pick(i,scroll){sel=i;const p=PINS[i],g=G();document.querySelectorAll("#mapSvg .pin").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));document.querySelectorAll("#mapList button").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));
- let eta;if(!g.T)eta=`<a href="#run-setup">先設定你的目標成績</a>，這裡就會算出你幾點經過。`;else if(p[0]>g.D+.01)eta=`你選的是半馬，這一段只有全馬會跑。`;else{const e=p[0]*g.avg;eta=`<span class="t">${clock(START()+e*.98)}–${clock(START()+e*1.04)}</span><small>${g.name||"你"}的目標 ${ft(g.T)}，這裡大約跑了 ${ft(e)}，從 ${clock(START())} 起跑算起。</small>`}
- $("msNo").textContent=`POINT ${String(i+1).padStart(2,"0")} · ${p[0]===42.195?"42.195":"約 "+p[0]} K`;$("msT").textContent=p[1];$("msS").textContent=p[2];
+ let eta;if(!g.T)eta=`<a href="#run-setup">先設定你的目標成績</a>，這裡就會算出你幾點經過。`;else if(!MATCH())eta=`你設定的目標是${distName(g.D)}，這張地圖是${CRS.name}。<a href="#run-setup">改目標</a>或切換上面的路線。`;else{const e=p[0]*g.avg;eta=`<span class="t">${clock(START()+e*.98)}–${clock(START()+e*1.04)}</span><small>${g.name||"你"}的目標 ${ft(g.T)}，這裡大約跑了 ${ft(e)}，從 ${clock(START())} 起跑算起。</small>`}
+ $("msNo").textContent=`POINT ${String(i+1).padStart(2,"0")} · ${p[0]===CRS.dist?p[0]:"約 "+p[0]} K`;$("msT").textContent=p[1];$("msS").textContent=p[2];
  $("msCut").hidden=!p[5];$("msCut").textContent=p[5]?`關門 ${p[5]}`:"";
  $("msRun").textContent=p[3];$("msEta").innerHTML=eta;$("msCheer").textContent=p[4];
  $("mapSheet").hidden=false;$("mapSheet").classList.remove("peek");if(document.body.classList.contains("full"))document.querySelector(".mside").classList.remove("open");if(window.COURSE3D)COURSE3D.focus(i);
@@ -862,15 +879,17 @@ $("msX").addEventListener("click",()=>{$("mapSheet").hidden=true;sel=-1;document
 $("msPrev").addEventListener("click",()=>pick((sel+PINS.length-1)%PINS.length,true));
 $("msNext").addEventListener("click",()=>pick((sel+1)%PINS.length,true));
 // 時間軸
-function scrub(){const g=G(),m=+$("mapT").value,avg=g.T?g.avg:360,D=g.T?g.D:42.195;const km=Math.min(D,m*60/avg);
+function scrub(){const g=G(),m=+$("mapT").value,avg=MATCH()?g.avg:360,D=CRS.dist;const km=Math.min(D,m*60/avg);
  const me=$("me");me.hidden=m===0&&false;const[x,y]=at(km);me.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);me.hidden=false;
- const d=km/42.195*LEN;const done=[];for(let i=0;i<RP.length;i++){if(seg[i]<=d)done.push(RP[i]);else break}done.push([x,y]);$("rtDone").setAttribute("points",pts(done));
+ const done=[];for(let i=0;i<RP.length;i++){if(KM[i]<=km)done.push(RP[i]);else break}done.push([x,y]);$("rtDone").setAttribute("points",pts(done));
  if(window.COURSE3D)COURSE3D.setMe(km);$("mapClock").textContent=clock(START()+m*60);$("mapKm").textContent=km>=D-.01?(D>30?"抵達終點":"半馬抵達終點"):`約 ${km.toFixed(1)} K`;
- $("mapPace").textContent=g.T?`依你的目標 ${ft(g.T)}`:`示範配速 6'00"/km，設定目標後改用你的配速`}
+ $("mapPace").textContent=MATCH()?`依你的目標 ${ft(g.T)}`:`示範配速 6'00"/km，設定目標後改用你的配速`}
 $("mapT").addEventListener("input",scrub);
-window.MAPDRAW=()=>{const g=G();$("mapT").max=g.T?Math.ceil(g.T/60):330;if(+$("mapT").value>+$("mapT").max)$("mapT").value=$("mapT").max;scrub()};
+window.MAPDRAW=()=>{const g=G();$("mapT").max=MATCH()?Math.ceil(g.T/60):Math.ceil(CRS.dist*6);if(+$("mapT").value>+$("mapT").max)$("mapT").value=$("mapT").max;scrub()};
 buildMap();scrub();
-window.COURSE={R,RIVER,PINS,raw,G,full:()=>{const on=document.body.classList.contains("full");if(on){location.hash="#map";try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}else{location.hash="#course";try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},list:()=>document.querySelector(".mside").classList.toggle("open"),pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
+$("mapIntro").textContent=MODE==="full"?"全馬 42.195 公里，從市民廣場跑到臺北田徑場。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。":"半馬 21.0975 公里，從市民廣場跑到南京東路四段。點地圖上的編號，看那一段怎麼跑、你幾點會到、親友可以去哪裡加油。";
+document.querySelector(`input[name=crs][value=${MODE}]`).checked=true;document.querySelectorAll("input[name=crs]").forEach(r=>r.addEventListener("change",()=>COURSE.setMode(r.value)));
+window.COURSE={R,RIVER,PINS,raw,G,KM,MODE,CRS,DIST:CRS.dist,ELEV:CRS.elev,setMode:m=>{try{localStorage.setItem("toybox.course",JSON.stringify(m))}catch(e){}location.reload()},full:()=>{const on=document.body.classList.contains("full");if(on){location.hash="#map";try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}else{location.hash="#course";try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},list:()=>document.querySelector(".mside").classList.toggle("open"),pick:(i,quiet)=>quiet?COURSE3D.focus(i,true):pick(i,false)};
 $("msGo").addEventListener("click",()=>{if(sel<0||!window.COURSE3D)return;$("mapSheet").hidden=true;COURSE3D.run(sel)});
 document.addEventListener("course3d",()=>{const fb=document.querySelector(".c3fs");if(fb){const f=document.body.classList.contains("full");fb.classList.toggle("on",f);fb.title=f?"離開全螢幕":"全螢幕"};$("msGo").hidden=false;scrub();if(sel>=0)COURSE3D.focus(sel)});
 let tried3d=false;window.LOAD3D=()=>{if(tried3d)return;tried3d=true;const t=document.createElement("canvas");if(!(t.getContext("webgl2")||t.getContext("webgl")))return;import("./course3d.js").catch(e=>{console.warn("3D 載入失敗，改用平面地圖",e)})};

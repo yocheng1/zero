@@ -5,27 +5,22 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 const C = window.COURSE;
 const U = 10; // 1 km = 10 單位
 const RED = 0xE8452C;
-const FULL = 42.195;
+const FULL = C.DIST;
 
 // ---------- 座標 ----------
 const P = ([la, lo]) => { const [x, y] = C.raw([la, lo]); return new THREE.Vector3(x * U, 0, -y * U); };
 const RP = C.R.map(P);
-const seg = [0];
-for (let i = 1; i < RP.length; i++) seg.push(seg[i - 1] + RP[i].distanceTo(RP[i - 1]));
-const LEN = seg[seg.length - 1];
-const elev = km => km < 21.2 ? 0 : km < 22.2 ? (km - 21.2) * 1.1 : km < 25.3 ? 1.1 : km < 26.1 ? (26.1 - km) / .8 * 1.1 : 0;
+const KM = C.KM;
+const elev = km => { for (const [a, b, c, d, h] of C.ELEV) { if (km < a || km > d) continue; if (km < b) return (km - a) / (b - a) * h; if (km <= c) return h; return (d - km) / (d - c) * h; } return 0; };
+function seg_(km) { let i = 1; while (i < KM.length - 1 && KM[i] < km) i++; return i; }
+function posAtK(km) { const i = seg_(km); const t = (km - KM[i - 1]) / ((KM[i] - KM[i - 1]) || 1); return RP[i - 1].clone().lerp(RP[i], THREE.MathUtils.clamp(t, 0, 1)); }
 function at(km) {
-  const d = THREE.MathUtils.clamp(km / FULL, 0, 1) * LEN;
-  let i = 1; while (i < seg.length - 1 && seg[i] < d) i++;
-  const t = (d - seg[i - 1]) / (seg[i] - seg[i - 1] || 1);
-  const p = RP[i - 1].clone().lerp(RP[i], t); p.y = elev(km);
-  // 轉角處把方向平滑一點
-  const a = Math.max(0, d - .35), b = Math.min(LEN, d + .35);
-  const pa = posAtD(a), pb = posAtD(b);
-  const dir = pb.sub(pa).setY(0).normalize();
-  return { p, dir };
+  km = THREE.MathUtils.clamp(km, 0, FULL);
+  const p = posAtK(km); p.y = elev(km);
+  let dir = posAtK(Math.min(FULL, km + .1)).sub(posAtK(Math.max(0, km - .1))).setY(0);
+  if (dir.lengthSq() < 1e-4) { const i = seg_(km); dir = RP[i].clone().sub(RP[i - 1]).setY(0); }
+  return { p, dir: dir.normalize() };
 }
-function posAtD(d) { let i = 1; while (i < seg.length - 1 && seg[i] < d) i++; const t = (d - seg[i - 1]) / (seg[i] - seg[i - 1] || 1); return RP[i - 1].clone().lerp(RP[i], t); }
 const SAMPLES = []; for (let k = 0; k <= FULL + 1e-6; k += .05) SAMPLES.push(k);
 const RV = C.RIVER.map(P);
 const RVS = []; for (let i = 1; i < RV.length; i++) { const n = Math.ceil(RV[i].distanceTo(RV[i - 1]) / .5); for (let j = 0; j < n; j++) RVS.push(RV[i - 1].clone().lerp(RV[i], j / n)); } RVS.push(RV[RV.length - 1]);
@@ -171,8 +166,8 @@ function setDone(km) {
   const n = Math.max(2, Math.round(km / .05) + 1);
   doneLine = ribbon(RS.slice(0, n), .4, .075, 0xC72F1A, RY.slice(0, n)); scene.add(doneLine);
 }
-for (let k = 21.4; k < 26; k += .35) { const { p } = at(k); if (p.y > .15) scene.add(mesh(new THREE.BoxGeometry(.24, p.y, .24), 0xCFC8BC, p.x, p.y / 2, p.z)); }
-{ const ks = SAMPLES.filter(k => k > 21.15 && k < 26.15); scene.add(ribbon(ks.map(k => at(k).p), 1.25, -.06, 0xB9B1A4, ks.map(k => elev(k)))); }
+for (let k = .2; k < FULL; k += .3) { if (elev(k) < .15) continue; const { p } = at(k); if (p.y > .15) scene.add(mesh(new THREE.BoxGeometry(.24, p.y, .24), 0xCFC8BC, p.x, p.y / 2, p.z)); }
+{ const ks = SAMPLES.filter(k => elev(k) > .01); scene.add(ribbon(ks.map(k => at(k).p), 1.25, -.06, 0xB9B1A4, ks.map(k => elev(k)))); }
 
 // ---------- 地標 ----------
 const LMK = [];
@@ -353,45 +348,121 @@ arch(.32, 'START'); arch(FULL - .03, 'FINISH');
 const SUP = [];
 const VOL = [];
 for (let k = 2.5; k < FULL; k += 2.5) {
-  if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const s = Math.round(k / 2.5) % 2 ? 1 : -1;
+  if (elev(k) > .01 || elev(k - .15) > .01 || k > FULL - .5) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const s = Math.round(k / 2.5) % 2 ? 1 : -1;
   const t = mesh(new THREE.BoxGeometry(.9, .2, .26), 0x2C63A8, p.x + n.x * .7 * s, .1, p.z + n.z * .7 * s); t.rotation.y = Math.atan2(dir.x, dir.z); scene.add(t);
   t.add(mesh(new THREE.BoxGeometry(.92, .03, .28), 0xffffff, 0, .115, 0)); for (let j = -3; j <= 3; j++) t.add(mesh(new THREE.CylinderGeometry(.028, .022, .07, 8), j % 2 ? 0xF2C14E : 0xffffff, j * .12, .165, 0, false));
   for (let j = -1; j <= 1; j += 2) VOL.push({ x: p.x + n.x * .86 * s + dir.x * j * .25, z: p.z + n.z * .86 * s + dir.z * j * .25, face: Math.atan2(-n.x * s, -n.z * s), ph: rnd() * 6, c: 0x2C63A8 });
-  SUP.push(k);
+  SUP.push({ k, s, cups: [] }); t.children.slice(1).forEach(c => SUP[SUP.length - 1].cups.push(c));
+}
+
+// ---------- 街景細節 ----------
+{
+  // 路邊護欄（橘白相間）
+  const bar = [], lamp = [], flag = [], scoot = [], stripe = [];
+  for (let k = .05; k < FULL; k += .1) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const sd of [-1, 1]) bar.push([p.x + n.x * .55 * sd, p.y, p.z + n.z * .55 * sd, Math.atan2(dir.x, dir.z), Math.round(k * 10) % 2]); }
+  // 路燈與賽事旗幟
+  for (let k = .15; k < FULL; k += .26) { const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const sd = Math.round(k / .26) % 2 ? 1 : -1; lamp.push([p.x + n.x * .9 * sd, p.y, p.z + n.z * .9 * sd, Math.atan2(dir.x, dir.z) + (sd > 0 ? Math.PI : 0)]); }
+  // 機車（台北街頭）
+  for (let k = .4; k < FULL; k += .22) { if (elev(k) > .01 || rnd() < .45) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); const sd = rnd() < .5 ? 1 : -1; for (let j = 0; j < 3; j++) scoot.push([p.x + n.x * 1.12 * sd + dir.x * j * .13, p.z + n.z * 1.12 * sd + dir.z * j * .13, Math.atan2(n.x, n.z), (j + Math.round(k * 7)) % 5]); }
+  // 路口斑馬線
+  for (let i = 1; i < RP.length - 1; i++) { const k = KM[i]; if (elev(k) > .01) continue; const { p, dir } = at(k); for (const off of [-.55, .55]) for (let j = -2; j <= 2; j++) { const n = new THREE.Vector3(-dir.z, 0, dir.x); stripe.push([p.x + dir.x * off + n.x * j * .19, p.z + dir.z * off + n.z * j * .19, Math.atan2(dir.x, dir.z)]); } }
+  const inst = (g, m, list, fn) => { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach((q, i) => { fn(q, i); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+  const bm = inst(new THREE.BoxGeometry(.2, .1, .03).translate(0, .05, 0), new THREE.MeshLambertMaterial(), bar, ([x, y, z, r]) => { O.position.set(x, y, z); O.rotation.set(0, r, 0); O.scale.set(1, 1, 1); });
+  bar.forEach((q, i) => bm.setColorAt(i, CC.setHex(q[4] ? 0xF39C4A : 0xffffff)));
+  inst(new THREE.CylinderGeometry(.012, .016, .75, 6).translate(0, .375, 0), mat(0x6B6E73), lamp, ([x, y, z]) => { O.position.set(x, y, z); O.rotation.set(0, 0, 0); });
+  inst(new THREE.BoxGeometry(.2, .03, .04).translate(.08, .75, 0), mat(0x6B6E73), lamp, ([x, y, z, r]) => { O.position.set(x, y, z); O.rotation.set(0, r + Math.PI / 2, 0); });
+  const fm = inst(new THREE.PlaneGeometry(.1, .2).translate(.06, .55, 0), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), lamp, ([x, y, z, r]) => { O.position.set(x, y, z); O.rotation.set(0, r + Math.PI / 2, 0); });
+  lamp.forEach((q, i) => fm.setColorAt(i, CC.setHex(i % 2 ? 0xE8452C : 0xffffff)));
+  const SCC = [0xFFFFFF, 0x9FB8C8, 0xE8452C, 0x2A2A2A, 0xF2C14E];
+  const sb = inst(new THREE.BoxGeometry(.05, .07, .16).translate(0, .06, 0), new THREE.MeshLambertMaterial(), scoot, ([x, z, r]) => { O.position.set(x, 0, z); O.rotation.set(0, r, 0); });
+  scoot.forEach((q, i) => sb.setColorAt(i, CC.setHex(SCC[q[3]])));
+  inst(new THREE.BoxGeometry(.045, .02, .08).translate(0, .105, -.02), mat(0x2A2A2A), scoot, ([x, z, r]) => { O.position.set(x, 0, z); O.rotation.set(0, r, 0); });
+  inst(new THREE.TorusGeometry(.03, .01, 4, 10).rotateY(Math.PI / 2).translate(0, .03, .06), mat(0x222222), scoot, ([x, z, r]) => { O.position.set(x, 0, z); O.rotation.set(0, r, 0); });
+  const sm = inst(new THREE.PlaneGeometry(.09, .3).rotateX(-Math.PI / 2), mat(0xF7F5EF), stripe, ([x, z, r]) => { O.position.set(x, .068, z); O.rotation.set(0, r, 0); }); sm.castShadow = false;
+  // 跨河的橋
+  const BR = [[25.0770, 121.5480], [25.0652, 121.5700], [25.0607, 121.5760], [25.0579, 121.5920], [25.0566, 121.6180], [25.0750, 121.5300]];
+  for (const [la, lo] of BR) {
+    const c = P([la, lo]); let j = 0, best = 1e9; RVS.forEach((q, i) => { const d = q.distanceTo(c); if (d < best) { best = d; j = i; } });
+    const t = RVS[Math.min(RVS.length - 1, j + 1)].clone().sub(RVS[Math.max(0, j - 1)]).setY(0).normalize(); const pc = RVS[j];
+    const g = new THREE.Group(); g.position.set(pc.x, 0, pc.z); g.rotation.y = Math.atan2(t.x, t.z) + Math.PI / 2;
+    g.add(mesh(new THREE.BoxGeometry(.7, .08, 3.6), 0xD9D3C7, 0, .32, 0)); g.add(mesh(new THREE.BoxGeometry(.04, .1, 3.6), 0xffffff, .33, .41, 0)); g.add(mesh(new THREE.BoxGeometry(.04, .1, 3.6), 0xffffff, -.33, .41, 0));
+    for (const z of [-.8, .8]) g.add(mesh(new THREE.BoxGeometry(.3, .32, .2), 0xC9C2B5, 0, .14, z));
+    const a2 = mesh(new THREE.TorusGeometry(1.1, .045, 6, 24, Math.PI), 0xE8452C, 0, .32, 0); a2.rotation.y = Math.PI / 2; a2.scale.set(1, .45, 1); if (lo < 121.55) g.add(a2);
+    scene.add(g);
+  }
+  // 北邊的陽明山
+  const na = Math.atan2(NORTH.z, NORTH.x);
+  for (const [da, r, sc, h] of [[-.25, 1.32, 13, 5], [.1, 1.38, 16, 7], [.42, 1.3, 11, 4]]) { const [x, z] = edge(na + da, r); const m = mesh(new THREE.IcosahedronGeometry(1, 1), 0x8DBE78, x, -2.2, z); m.scale.set(sc, h, sc * .8); m.material = new THREE.MeshLambertMaterial({ color: 0x8DBE78, flatShading: true }); scene.add(m); }
 }
 
 // ---------- 小人 ----------
-const SHIRTS = [0xE8452C, 0x2C63A8, 0xF2C14E, 0xFFFFFF, 0x2F7A50, 0xF08FA8, 0x2A2A2A, 0x6EC3E3, 0xF39C4A];
-const SKIN = [0xF2C9A5, 0xE6B58E, 0xD9A27A];
-function people(n, withArms) {
-  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.072, .12, 3, 8).translate(0, .2, 0), new THREE.MeshLambertMaterial(), n);
-  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, .12, .06).translate(0, .06, 0), mat(0x2E2E33), n);
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 12, 8).translate(0, .39, 0), new THREE.MeshLambertMaterial(), n);
-  const hair = new THREE.InstancedMesh(new THREE.SphereGeometry(.073, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, .40, -.006), mat(0x2B1D15), n);
-  const arms = withArms ? new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .035, .035), new THREE.MeshLambertMaterial(), n) : null;
-  for (let i = 0; i < n; i++) { body.setColorAt(i, CC.setHex(SHIRTS[(i * 7) % SHIRTS.length])); head.setColorAt(i, CC.setHex(SKIN[i % 3])); if (arms) arms.setColorAt(i, CC.setHex(SKIN[i % 3])); }
-  const all = [body, legs, head, hair].concat(arms ? [arms] : []); all.forEach(m => { m.castShadow = true; scene.add(m); });
-  return { all, arms };
+const PG = {
+  torso: new THREE.CapsuleGeometry(.066, .1, 3, 10).translate(0, .265, 0),
+  shorts: new THREE.CylinderGeometry(.07, .074, .075, 10).translate(0, .175, 0),
+  leg: new THREE.CapsuleGeometry(.026, .12, 2, 6).translate(0, -.085, 0),
+  shoe: new THREE.BoxGeometry(.055, .035, .09).translate(0, -.175, .016),
+  arm: new THREE.CapsuleGeometry(.02, .1, 2, 6).translate(0, -.065, 0),
+  head: new THREE.SphereGeometry(.072, 14, 10).translate(0, .43, 0),
+  hair: new THREE.SphereGeometry(.075, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52).translate(0, .438, -.008),
+  eyeL: new THREE.SphereGeometry(.011, 6, 4).translate(-.025, .435, .066),
+  eyeR: new THREE.SphereGeometry(.011, 6, 4).translate(.025, .435, .066),
+  cap: new THREE.CylinderGeometry(.074, .077, .045, 14).translate(0, .478, 0),
+  brim: new THREE.BoxGeometry(.11, .012, .075).translate(0, .462, .075),
+  bib: new THREE.PlaneGeometry(.075, .055).translate(0, .265, .069),
+  sign: new THREE.BoxGeometry(.26, .16, .012).translate(0, .7, .03),
+};
+const SHIRTS = [0xE8452C, 0x2C63A8, 0xF2C14E, 0xFFFFFF, 0x2F7A50, 0xF08FA8, 0x2A2A2A, 0x6EC3E3, 0xF39C4A, 0x8E6CC9];
+const SHORTS = [0x22252B, 0x2F3A55, 0x3A3A3A, 0x1D4E89, 0x555555];
+const SKIN = [0xF2C9A5, 0xE6B58E, 0xD9A27A, 0xC68E66];
+const HAIRC = [0x2B1D15, 0x1C1410, 0x4A3222, 0x2B1D15];
+const SHOES = [0xFFFFFF, 0xF2F25A, 0xFF7A59, 0x6EC3E3, 0x222222];
+const CAPS = [0xFFFFFF, 0xE8452C, 0x222222, 0x2C63A8, 0xF2C14E];
+const SIGNC = [0xF2C14E, 0xFFFFFF, 0xE8452C, 0x6EC3E3, 0xF08FA8];
+function people(n, kind) {
+  const parts = ['torso', 'shorts', 'legL', 'legR', 'shoeL', 'shoeR', 'armL', 'armR', 'head', 'hair', 'eyeL', 'eyeR', 'cap', 'brim', 'bib'].concat(kind === 'fan' ? ['sign'] : []);
+  const geo = { legL: PG.leg, legR: PG.leg, shoeL: PG.shoe, shoeR: PG.shoe, armL: PG.arm, armR: PG.arm };
+  const G = {}; for (const p of parts) { G[p] = new THREE.InstancedMesh(geo[p] || PG[p], new THREE.MeshLambertMaterial(), n); G[p].castShadow = !['eyeL', 'eyeR', 'bib'].includes(p); G[p].frustumCulled = false; scene.add(G[p]); }
+  const hasCap = [];
+  for (let i = 0; i < n; i++) {
+    const sk = SKIN[(i * 3) % 4], c = (m, v) => G[m].setColorAt(i, CC.setHex(v));
+    c('torso', kind === 'vol' ? 0x2C63A8 : SHIRTS[(i * 7) % SHIRTS.length]); c('shorts', SHORTS[(i * 5) % SHORTS.length]);
+    c('legL', sk); c('legR', sk); c('armL', sk); c('armR', sk); c('head', sk);
+    c('shoeL', SHOES[(i * 3) % 5]); c('shoeR', SHOES[(i * 3) % 5]); c('hair', HAIRC[i % 4]); c('eyeL', 0x1c1c1e); c('eyeR', 0x1c1c1e);
+    c('cap', CAPS[(i * 11) % 5]); c('brim', CAPS[(i * 11) % 5]); c('bib', 0xffffff); if (G.sign) c('sign', SIGNC[i % 5]);
+    hasCap.push(kind === 'vol' || (i * 7919) % 3 === 0);
+  }
+  return { G, parts, hasCap, kind, n };
 }
-function place(inst, i, x, y, z, ry, armUp = 0) {
-  O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.set(1, 1, 1); O.updateMatrix();
-  for (let j = 0; j < 4; j++) inst.all[j].setMatrixAt(i, O.matrix);
-  if (inst.arms) { O.position.y = y + .3 + armUp * .16; O.scale.set(1, 1, 1); O.updateMatrix(); inst.arms.setMatrixAt(i, O.matrix); }
+const Mb = new THREE.Matrix4(), Ml = new THREE.Matrix4(), Mt = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), YAX = new THREE.Vector3(0, 1, 0), EU = new THREE.Euler(), ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+function loc(x, y, z, rx = 0, rz = 0) { EU.set(rx, 0, rz); Mt.makeRotationFromEuler(EU); Mt.setPosition(x, y, z); return Mt; }
+// pose: legs 擺動角, arms 擺動角, up 手舉高 0..1, lean 前傾, sign 舉牌
+function place(P_, i, x, y, z, yaw, pose = {}) {
+  const G = P_.G; Q.setFromAxisAngle(YAX, yaw); Mb.compose(V3.set(x, y, z), Q, ONE);
+  if (pose.lean) { Mt.makeRotationX(pose.lean); Mb.multiply(Mt); }
+  const set = (m, L) => { Ml.multiplyMatrices(Mb, L || Mt.identity()); G[m].setMatrixAt(i, Ml); };
+  for (const m of ['torso', 'shorts', 'head', 'hair', 'eyeL', 'eyeR']) set(m);
+  const lg = pose.legs || 0;
+  set('legL', loc(-.033, .17, 0, lg)); set('shoeL', loc(-.033, .17, 0, lg)); set('legR', loc(.033, .17, 0, -lg)); set('shoeR', loc(.033, .17, 0, -lg));
+  const up = pose.up || 0, ar = pose.arms || 0;
+  set('armL', loc(-.088, .325, 0, -ar * (1 - up), up * 2.7 + .12)); set('armR', loc(.088, .325, 0, ar * (1 - up), -(up * 2.7 + .12)));
+  if (P_.hasCap[i]) { set('cap'); set('brim'); } else { G.cap.setMatrixAt(i, ZERO_M); G.brim.setMatrixAt(i, ZERO_M); }
+  if (P_.kind === 'run') set('bib'); else G.bib.setMatrixAt(i, ZERO_M);
+  if (G.sign) { if (pose.sign) set('sign'); else G.sign.setMatrixAt(i, ZERO_M); }
 }
-const flush = inst => inst.all.forEach(m => m.instanceMatrix.needsUpdate = true);
+const flush = P_ => P_.parts.forEach(m => P_.G[m].instanceMatrix.needsUpdate = true);
+const showP = (P_, v) => P_.parts.forEach(m => P_.G[m].visible = v);
 // 路上的跑者（全程散佈）
-const CROWD = coarse ? 160 : 240, crowd = people(CROWD), cr = [];
+const CROWD = coarse ? 140 : 220, crowd = people(CROWD, 'run'), cr = [];
 for (let i = 0; i < CROWD; i++) cr.push({ km: rnd() * FULL, v: .006 + rnd() * .006, lat: (rnd() - .5) * .7, ph: rnd() * 6 });
 // 路邊加油的人
 const FANS = [];
-for (let k = .25; k < FULL; k += .28) { if (k > 21 && k < 26.3) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .7) for (let j = 0; j < 2; j++) FANS.push({ x: p.x + n.x * (.66 + j * .13) * s + dir.x * (rnd() - .5) * .2, z: p.z + n.z * (.66 + j * .13) * s + dir.z * (rnd() - .5) * .2, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
-const ALLF = FANS.concat(VOL);
-const fans = people(ALLF.length, true);
-VOL.forEach((v, j) => fans.all[0].setColorAt(FANS.length + j, CC.setHex(0x2C63A8)));
+for (let k = .25; k < FULL; k += .28) { if (elev(k) > .01) continue; const { p, dir } = at(k); const n = new THREE.Vector3(-dir.z, 0, dir.x); for (const s of [-1, 1]) if (rnd() < .7) for (let j = 0; j < 2; j++) FANS.push({ x: p.x + n.x * (.66 + j * .13) * s + dir.x * (rnd() - .5) * .2, z: p.z + n.z * (.66 + j * .13) * s + dir.z * (rnd() - .5) * .2, ph: rnd() * 6, face: Math.atan2(-n.x * s, -n.z * s) }); }
+FANS.forEach(f => { f.sign = rnd() < .3; f.wave = rnd() < .6; });
+const fans = people(FANS.length, 'fan'), vols = people(Math.max(1, VOL.length), 'vol'); if (!VOL.length) showP(vols, false);
 // 跑步模式時，跑在你身邊的一群人
-const PACK = 26, pack = people(PACK), pk = [];
+const PACK = 28, pack = people(PACK, 'run'), pk = [];
 for (let i = 0; i < PACK; i++) pk.push({ dk: 0, lat: 0, v: 0, ph: rnd() * 6 });
-pack.all.forEach(m => m.visible = false);
+showP(pack, false);
 
 // ---------- 標籤 ----------
 function pill(no, name, on) {
@@ -447,21 +518,26 @@ renderer.domElement.addEventListener('pointerup', e => {
 
 // ---------- 介面 ----------
 const ui = document.createElement('div'); ui.className = 'c3ui';
-ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · 42.195 公里 · ZERO Running Crew</span></div>
+ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · ${C.MODE === 'full' ? '全馬 42.195' : '半馬 21.0975'} 公里 · ZERO Running Crew</span><div class="c3seg"><button type="button" data-a="m-full" class="${C.MODE === 'full' ? 'on' : ''}">全馬</button><button type="button" data-a="m-half" class="${C.MODE === 'half' ? 'on' : ''}">半馬</button></div></div>
 <div class="c3tools"><div class="grp"><button type="button" data-a="all" title="全景" aria-label="全景"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg></button><button type="button" data-a="here" title="起點" aria-label="起點"><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></svg></button><button type="button" data-a="list" class="c3list" title="賽道點清單" aria-label="賽道點清單"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg></button></div><div class="grp"><button type="button" data-a="fs" class="c3fs" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
 <div class="c3hint">拖曳移動 · 雙指縮放 · 點地點看說明</div>
 <div class="c3run" hidden>
- <div class="c3hud"><div class="c3ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="bg"/><circle cx="32" cy="32" r="27" class="fg" id="c3arc"/></svg></div><div class="c3stat"><span class="c3km">0.0<small>公里</small></span><span class="c3pace"></span><span class="c3next"></span></div></div>
+ <div class="c3hud"><div class="c3ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="bg"/><circle cx="32" cy="32" r="27" class="fg" id="c3arc"/></svg></div><div class="c3stat"><span class="c3km">0.0<small>公里</small></span><span class="c3pace"></span><span class="c3next"></span><span class="c3water"></span></div></div>
+ <div class="c3pc"><button type="button" data-a="slow" aria-label="放慢配速">−</button><span><small>配速</small><b class="c3pv">5'30"</b></span><button type="button" data-a="fast" aria-label="加快配速">+</button></div>
+ <button type="button" class="c3grab" hidden>拿水</button>
  <div class="c3msg"></div>
  <div class="c3tr grp"><button type="button" data-a="cam" title="切換視角" aria-label="切換視角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" data-a="exit" title="結束" aria-label="回到地圖"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="c3pad"><button type="button" data-a="l" aria-label="往左"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="c3go" data-a="go">按住跑</button><button type="button" data-a="r" aria-label="往右"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
- <div class="c3keys">空白鍵跑 · ← → 換位置 · V 視角</div>
+ <div class="c3keys">空白鍵跑 · ← → 換位置 · E 拿水 · + − 配速 · V 視角</div>
 </div>`;
 box.appendChild(ui);
-ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list(); });
+ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list();
+  if (a === 'm-full' && C.MODE !== 'full') C.setMode('full'); if (a === 'm-half' && C.MODE !== 'half') C.setMode('half');
+  if (a === 'fast' || a === 'slow') { RUN.paceSet = 1; RUN.pace = THREE.MathUtils.clamp(RUN.pace + (a === 'fast' ? -5 : 5), 150, 480); pvEl.textContent = fmtPace(RUN.pace); if (RUN.pace === 150) say('最快 2\'30" /公里', 1.4); }
+});
 
 // ---------- 進去跑一下 ----------
-const RUN = { on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false, cam: 'third' };
+const RUN = { pace: 330, water: 0, cupT: 0, on: false, km: 0, v: 0, lat: 0, latT: 0, hold: false, ph: 0, last: -1, finished: false, cam: 'third' };
 function makeRunner() {
   const g = new THREE.Group(); const torso = new THREE.Group(); torso.position.y = .25; g.add(torso);
   torso.add(mesh(new THREE.CapsuleGeometry(.08, .12, 4, 12), RED, 0, .1, 0));
@@ -476,23 +552,33 @@ function makeRunner() {
   g.userData = { L1, L2, A1, A2, torso, headG }; g.scale.setScalar(1.25); return g;
 }
 const runner = makeRunner(); runner.visible = false; scene.add(runner);
-const arc = ui.querySelector('#c3arc');
+runner.userData.A2.add(new THREE.Object3D());
+const arc = ui.querySelector('#c3arc'), pvEl = ui.querySelector('.c3pv'), grabBtn = ui.querySelector('.c3grab'), hud = { water: ui.querySelector('.c3water') };
+function grab() {
+  const st = RUN.curSup; if (!RUN.on || !st || RUN.gotAt === st) return;
+  if (Math.abs(RUN.lat - .28 * st.s) < .14 && Math.abs(RUN.km - st.k) < .06) { RUN.gotAt = st; RUN.water++; RUN.cupT = 3.5; const c = st.cups.find(c => c.visible); if (c) c.visible = false; hud.water.textContent = `補水 ${RUN.water}`; say('拿到水了 +1', 1.6); grabBtn.hidden = true; }
+  else say(Math.abs(RUN.km - st.k) >= .06 ? '還沒到補給桌' : `再往${st.s > 0 ? '右' : '左'}靠一點`, 1.2);
+}
+grabBtn.addEventListener('click', grab);
+const cup = new THREE.Mesh(new THREE.CylinderGeometry(.032, .024, .07, 10), mat(0xffffff)); cup.position.set(0, -.15, .03); runner.userData.A2.add(cup); cup.visible = false;
 const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg'), paceEl = ui.querySelector('.c3pace'), camBtn = ui.querySelector('[data-a=cam]');
 let msgT = 0; const say = (t, s = 2.2) => { msgEl.textContent = t; msgEl.classList.add('on'); msgT = s; };
 function toggleCam() { RUN.cam = RUN.cam === 'third' ? 'first' : 'third'; camBtn.classList.toggle('on', RUN.cam === 'first'); say(RUN.cam === 'third' ? '背後視角' : '第一人稱', 1.2); runner.visible = RUN.cam === 'third'; }
 function startRun(i) {
-  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0;
+  { const g = C.G(); if (g.T && Math.abs(g.D - FULL) < 1 && !RUN.paceSet) RUN.pace = THREE.MathUtils.clamp(Math.round(g.avg / 5) * 5, 150, 480); }
+  RUN.gotAt = null; RUN.supNear = null;
+  RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0; hud.water.textContent = RUN.water ? `補水 ${RUN.water}` : '';
   runner.visible = RUN.cam === 'third'; me.visible = false; controls.enabled = false; runUI.hidden = false; ui.classList.add('running');
   pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false);
-  pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); pack.all.forEach(m => m.visible = true);
+  pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); showP(pack, true);
   camera.fov = 50; camera.updateProjectionMatrix();
   { const { p, dir } = at(RUN.km); runner.position.copy(p); runner.rotation.y = Math.atan2(dir.x, dir.z); camera.position.copy(p).addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); controls.target.copy(p).addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); camera.lookAt(controls.target); fly = null; }
   host.scrollIntoView({ block: 'center', behavior: 'smooth' });
   say(`從 ${C.PINS[i][1]} 出發`);
 }
 function stopRun() {
-  RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
-  pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); pack.all.forEach(m => m.visible = false);
+  grabBtn.hidden = true; RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
+  pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); showP(pack, false);
   camera.fov = 32; camera.updateProjectionMatrix(); pinScale();
   flyTo(at(RUN.km).p, 26, .9, VIEW);
 }
@@ -500,10 +586,10 @@ const hold = v => { RUN.hold = v; ui.querySelector('.c3go').classList.toggle('on
 const go = ui.querySelector('.c3go');
 go.addEventListener('pointerdown', e => { e.preventDefault(); hold(true); go.setPointerCapture(e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => go.addEventListener(t, () => hold(false)));
-const nudge = d => RUN.latT = THREE.MathUtils.clamp(RUN.latT + d, -.3, .3);
+const nudge = d => RUN.latT = THREE.MathUtils.clamp(RUN.latT + d, -.32, .32);
 ui.querySelector('[data-a=l]').addEventListener('pointerdown', () => nudge(-.15));
 ui.querySelector('[data-a=r]').addEventListener('pointerdown', () => nudge(.15));
-addEventListener('keydown', e => { if (!RUN.on) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); nudge(-.15); } if (e.code === 'ArrowRight') { e.preventDefault(); nudge(.15); } if (e.code === 'KeyV') toggleCam(); if (e.code === 'Escape') stopRun(); });
+addEventListener('keydown', e => { if (!RUN.on) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); hold(true); } if (e.code === 'ArrowLeft') { e.preventDefault(); nudge(-.15); } if (e.code === 'ArrowRight') { e.preventDefault(); nudge(.15); } if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyE') grab(); if (e.code === 'Equal' || e.code === 'NumpadAdd') ui.querySelector('[data-a=fast]').click(); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ui.querySelector('[data-a=slow]').click(); if (e.code === 'Escape') stopRun(); });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold(false); });
 
 // ---------- 迴圈 ----------
@@ -518,31 +604,35 @@ function loop() {
   requestAnimationFrame(loop);
   if (!box.offsetParent) return;
   const dt = Math.min(clock.getDelta(), .05); tAll += dt;
-  cr.forEach((r, i) => { r.km = (r.km + r.v * dt * 8) % FULL; const { p, dir } = at(r.km); place(crowd, i, p.x - dir.z * r.lat, p.y + .05 + Math.abs(Math.sin(tAll * 9 + r.ph)) * .025, p.z + dir.x * r.lat, Math.atan2(dir.x, dir.z)); });
+  cr.forEach((r, i) => { r.km = (r.km + r.v * dt * 8) % FULL; const { p, dir } = at(r.km); const ph = tAll * 9 + r.ph, sw = Math.sin(ph); place(crowd, i, p.x - dir.z * r.lat, p.y + .05 + Math.abs(Math.cos(ph)) * .02, p.z + dir.x * r.lat, Math.atan2(dir.x, dir.z), { legs: sw * .75, arms: sw * .8, lean: .1 }); });
   flush(crowd);
-  ALLF.forEach((f, i) => { const j = Math.max(0, Math.sin(tAll * 5 + f.ph)); place(fans, i, f.x, j * .06, f.z, f.face, i < FANS.length ? j : 0); }); flush(fans);
+  FANS.forEach((f, i) => { const j = Math.max(0, Math.sin(tAll * 5 + f.ph)); place(fans, i, f.x, f.wave ? j * .05 : 0, f.z, f.face, { up: f.sign ? 1 : f.wave ? .55 + j * .4 : .1, sign: f.sign }); }); flush(fans);
+  VOL.forEach((f, i) => place(vols, i, f.x, 0, f.z, f.face, { up: .25 + Math.max(0, Math.sin(tAll * 3 + f.ph)) * .3 })); flush(vols);
   wheel.rotation.z += dt * .12;
   CLOUDS.forEach((c, i) => { c.position.x += dt * (.4 + i % 3 * .15); if (c.position.x > CX + RX * 1.4) c.position.x = CX - RX * 1.4; });
   BOATS.forEach((b, i) => { b.a += dt * .006 * (i % 2 ? 1 : -1); const [x, z] = edge(b.a, b.r); const dx = x - b.g.position.x, dz = z - b.g.position.z; if (dx || dz) b.g.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; b.g.position.set(x, -2.05 + Math.sin(tAll * 1.5 + i) * .05, z); });
   me.position.copy(at(meKm).p); me.position.y += Math.sin(tAll * 3) * .08 + .05; me.rotation.y += dt;
   if (fly) { fly.t += dt / fly.dur; const e = 1 - Math.pow(1 - Math.min(1, fly.t), 3); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.t >= 1) fly = null; }
   if (RUN.on) {
-    const vmax = .14; const up = RUN.km > 21.2 && RUN.km < 22.2 ? .78 : 1;
-    RUN.v += ((RUN.hold && !RUN.finished ? vmax * up : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 2.4 : 2.6));
+    const TS = 40, vmax = TS / RUN.pace; const climb = elev(RUN.km + .05) - elev(RUN.km) > .002; const up = climb ? .82 : 1;
+    const fast = THREE.MathUtils.clamp((480 - RUN.pace) / 330, 0, 1);
+    RUN.v += ((RUN.hold && !RUN.finished ? vmax * up : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 2.2 + fast * 1.5 : 2.6));
     RUN.km = Math.min(FULL, RUN.km + RUN.v * dt); RUN.lat += (RUN.latT - RUN.lat) * Math.min(1, dt * 7);
     const { p, dir } = at(RUN.km); const n = new THREE.Vector3(-dir.z, 0, dir.x);
     const sp = Math.min(1, RUN.v / .05);
     runner.position.set(p.x + n.x * RUN.lat, p.y + .06, p.z + n.z * RUN.lat);
     const yaw = Math.atan2(dir.x, dir.z); runner.rotation.y += Math.atan2(Math.sin(yaw - runner.rotation.y), Math.cos(yaw - runner.rotation.y)) * Math.min(1, dt * 7);
-    RUN.ph += (2.6 + RUN.v / vmax * 6.5) * dt * sp + (RUN.v > .005 ? 0 : 0);
+    const cad = 3.2 + fast * 4.4; RUN.ph += cad * dt * Math.min(1, RUN.v / (vmax * .5 + 1e-6)) * sp;
     const sw = Math.sin(RUN.ph * Math.PI) * sp; const u = runner.userData;
-    u.L1.rotation.x = sw * .95; u.L2.rotation.x = -sw * .95;
-    u.L1.userData.knee.rotation.x = Math.max(0, -Math.sin(RUN.ph * Math.PI - .6)) * 1.3 * sp; u.L2.userData.knee.rotation.x = Math.max(0, Math.sin(RUN.ph * Math.PI - .6)) * 1.3 * sp;
-    u.A1.rotation.x = -sw * 1.1; u.A2.rotation.x = sw * 1.1; u.A1.rotation.z = .15; u.A2.rotation.z = -.15;
-    u.torso.rotation.x = .16 * sp; u.headG.rotation.x = -.1 * sp;
-    const bob = Math.abs(Math.sin(RUN.ph * Math.PI)) * .035 * sp; runner.position.y += bob;
+    const amp = .8 + fast * .55;
+    u.L1.rotation.x = sw * amp; u.L2.rotation.x = -sw * amp;
+    u.L1.userData.knee.rotation.x = Math.max(0, -Math.sin(RUN.ph * Math.PI - .6)) * (1.1 + fast * .9) * sp; u.L2.userData.knee.rotation.x = Math.max(0, Math.sin(RUN.ph * Math.PI - .6)) * (1.1 + fast * .9) * sp;
+    u.A1.rotation.x = -sw * (.9 + fast * .6); u.A2.rotation.x = (RUN.cupT > 0 ? -1.2 : sw * (.9 + fast * .6)); u.A1.rotation.z = .15; u.A2.rotation.z = -.15;
+    u.torso.rotation.x = (.12 + fast * .16) * sp; u.headG.rotation.x = -(.08 + fast * .1) * sp;
+    const bob = Math.abs(Math.sin(RUN.ph * Math.PI)) * (.03 + fast * .025) * sp; runner.position.y += bob;
+    cup.visible = RUN.cupT > 0; if (RUN.cupT > 0) RUN.cupT -= dt;
     // 身邊的人群
-    pk.forEach((r, j) => { r.dk += (RUN.v * (r.v - 1) + .0) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; let k = RUN.km + r.dk; if (k < .02) k = .02 + (r.dk + .2) * .5; k = Math.min(FULL, k); const a = at(k); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.sin(tAll * 8 * (RUN.v / vmax + .3) + r.ph)) * .03, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z)); });
+    pk.forEach((r, j) => { r.dk += (r.v * .12 - RUN.v) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; let k = RUN.km + r.dk; if (k < .02) k = .02 + (r.dk + .2) * .5; k = Math.min(FULL, k); const a = at(k); const ph = tAll * 9 * r.v + r.ph, sw2 = Math.sin(ph); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.cos(ph)) * .022, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z), { legs: sw2 * .8, arms: sw2 * .85, lean: .1 }); });
     flush(pack);
     let want, look;
     if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); look = runner.position.clone().addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); }
@@ -550,15 +640,17 @@ function loop() {
     camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' ? 12 : 3.2)));
     controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
     kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>公里</small>`; arc.style.strokeDashoffset = (1 - RUN.km / FULL) * 169.6;
-    const base = (C.G().T ? C.G().avg : 360);
-    paceEl.textContent = RUN.v > .01 ? `${fmtPace(base * vmax / RUN.v)} /公里` : '按住開始跑';
+        paceEl.textContent = RUN.v > .01 ? `${fmtPace(TS / RUN.v)} /公里` : `目標 ${fmtPace(RUN.pace)} · 按住開始跑`; pvEl.textContent = fmtPace(RUN.pace);
     const ni = C.PINS.findIndex(q => q[0] > RUN.km + .01);
     nextEl.textContent = ni >= 0 ? `下一站 ${C.PINS[ni][1]} · 還有 ${(C.PINS[ni][0] - RUN.km).toFixed(1)} K` : '';
     const pi = C.PINS.findIndex(q => Math.abs(q[0] - RUN.km) < .05); if (pi >= 0 && pi !== RUN.last) { RUN.last = pi; say(`${C.PINS[pi][1]}　${C.PINS[pi][2]}`); C.pick(pi, true); }
-    const si = SUP.find(k => Math.abs(k - RUN.km) < .04); if (si && RUN.sup !== si) { RUN.sup = si; say('補給站：記得拿水'); }
+    const st = SUP.find(q => RUN.km > q.k - .22 && RUN.km < q.k + .03);
+    if (st && RUN.supNear !== st) { RUN.supNear = st; say(`前方補給站在${st.s > 0 ? '右' : '左'}邊，靠過去拿水`, 2.4); }
+    grabBtn.hidden = !st || RUN.gotAt === st; RUN.curSup = st;
+    if (st) grabBtn.classList.toggle('ok', Math.abs(RUN.lat - .28 * st.s) < .14 && Math.abs(RUN.km - st.k) < .06);
     const kmNow = Math.floor(RUN.km); if (kmNow !== RUN.kmMark && RUN.km - kmNow < .03 && kmNow > 0) { RUN.kmMark = kmNow; if (!msgEl.classList.contains('on')) say(`${kmNow} K`, 1.2); }
     if (RUN.km >= FULL - .001 && !RUN.finished) { RUN.finished = true; say('完賽！辛苦了', 6); }
-    if (RUN.km > 21.25 && RUN.km < 21.4 && !RUN.climb) { RUN.climb = 1; say('上環東高架，縮小步伐'); }
+    if (climb && !RUN.climb) { RUN.climb = 1; say(C.MODE === 'full' ? '上環東高架，縮小步伐' : '上麥帥一橋，縮小步伐'); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
   } else controls.update();
   const tg = controls.target; sun.position.copy(tg).addScaledVector(SUN_DIR, 70); sun.target.position.copy(tg);
