@@ -395,28 +395,35 @@ pack.all.forEach(m => m.visible = false);
 
 // ---------- 標籤 ----------
 function pill(no, name, on) {
-  const cv = document.createElement('canvas'), s = 3, h = 44 * s; const cx = cv.getContext('2d');
-  const font = `700 ${18 * s}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`, nf = `800 ${16 * s}px ui-monospace,Menlo,monospace`;
-  cx.font = font; const tw = cx.measureText(name).width; cx.font = nf; const nw = cx.measureText(no).width;
-  const w = Math.ceil(nw + tw + 44 * s); cv.width = w + 8 * s; cv.height = h + 10 * s;
-  cx.shadowColor = 'rgba(0,0,0,.2)'; cx.shadowBlur = 6 * s; cx.shadowOffsetY = 2 * s;
-  cx.fillStyle = on ? '#E8452C' : '#fff'; cx.beginPath(); cx.roundRect(4 * s, 3 * s, w, h, h / 2); cx.fill(); cx.shadowColor = 'transparent';
-  cx.textBaseline = 'middle'; cx.font = nf; cx.fillStyle = on ? '#fff' : '#E8452C'; cx.fillText(no, 20 * s, 3 * s + h / 2 + s);
-  cx.font = font; cx.fillStyle = on ? '#fff' : '#1c1a17'; cx.fillText(name, 20 * s + nw + 10 * s, 3 * s + h / 2 + s);
+  const cv = document.createElement('canvas'), k = 3; const cx = cv.getContext('2d');
+  const font = `600 ${15 * k}px -apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif`, nf = `700 ${12 * k}px -apple-system,"SF Pro Rounded","PingFang TC",sans-serif`;
+  cx.font = font; const tw = cx.measureText(name).width;
+  const R = (on ? 17 : 13) * k, pad = 8 * k, h = R * 2 + 10 * k;
+  if (on) { const w = R * 2 + pad + tw + 18 * k; cv.width = w + 12 * k; cv.height = h + 14 * k;
+    cx.shadowColor = 'rgba(0,0,0,.28)'; cx.shadowBlur = 10 * k; cx.shadowOffsetY = 3 * k; cx.fillStyle = '#E8452C'; cx.beginPath(); cx.roundRect(6 * k, 5 * k, w, h - 6 * k, (h - 6 * k) / 2); cx.fill(); cx.shadowColor = 'transparent';
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(6 * k + R + 3 * k, 5 * k + (h - 6 * k) / 2, R - 3 * k, 0, 7); cx.fill();
+    cx.fillStyle = '#E8452C'; cx.font = nf; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(no, 6 * k + R + 3 * k, 5 * k + (h - 6 * k) / 2 + k);
+    cx.textAlign = 'left'; cx.font = font; cx.fillStyle = '#fff'; cx.fillText(name, 6 * k + R * 2 + pad, 5 * k + (h - 6 * k) / 2 + k);
+  } else { const w = R * 2 + pad + tw + 6 * k; cv.width = w + 10 * k; cv.height = h + 6 * k; const cy = cv.height / 2;
+    cx.shadowColor = 'rgba(0,0,0,.25)'; cx.shadowBlur = 5 * k; cx.shadowOffsetY = 1.5 * k; cx.fillStyle = '#E8452C'; cx.beginPath(); cx.arc(5 * k + R, cy, R, 0, 7); cx.fill(); cx.shadowColor = 'transparent';
+    cx.lineWidth = 2 * k; cx.strokeStyle = '#fff'; cx.stroke();
+    cx.fillStyle = '#fff'; cx.font = nf; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(no, 5 * k + R, cy + k);
+    cx.textAlign = 'left'; cx.font = font; cx.lineJoin = 'round'; cx.lineWidth = 5 * k; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(name, 5 * k + R * 2 + pad, cy + k); cx.fillStyle = '#1c1c1e'; cx.fillText(name, 5 * k + R * 2 + pad, cy + k);
+  }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  return { tex, ratio: cv.width / cv.height };
+  return { tex, ratio: cv.width / cv.height, h: cv.height / k };
 }
 const sticks = [];
 const pins = C.PINS.map((p, i) => {
   const no = String(i + 1).padStart(2, '0');
   const a = pill(no, p[1], false), b = pill(no, p[1], true);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a.tex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
-  sp.center.set(.5, 0); sp.renderOrder = 10; sp.userData = { i, a, b };
+  sp.center.set(.12, 0); sp.renderOrder = 10; sp.userData = { i, a, b };
   const { p: q } = at(p[0]); sp.position.set(q.x, q.y + 1.25, q.z);
   const stick = mesh(new THREE.CylinderGeometry(.02, .02, 1.2, 5), 0xffffff, q.x, q.y + .6, q.z, false); scene.add(stick); sticks.push(stick);
   scene.add(sp); return sp;
 });
-function pinScale() { const h = box.clientHeight || 600; const k = 34 / h * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); pins.forEach(s => { const r = (s.userData.on ? s.userData.b : s.userData.a).ratio; s.scale.set(k * r, k, 1); }); }
+function pinScale() { const h = box.clientHeight || 600; const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h; pins.forEach(s => { const q = s.userData.on ? s.userData.b : s.userData.a; s.scale.set(k * q.h * q.ratio, k * q.h, 1); }); }
 function markPin(i) { pins.forEach(s => { s.userData.on = s.userData.i === i; s.material.map = s.userData.on ? s.userData.b.tex : s.userData.a.tex; s.material.needsUpdate = true; s.renderOrder = s.userData.on ? 12 : 10; }); pinScale(); }
 
 const me = new THREE.Group();
@@ -440,13 +447,15 @@ renderer.domElement.addEventListener('pointerup', e => {
 
 // ---------- 介面 ----------
 const ui = document.createElement('div'); ui.className = 'c3ui';
-ui.innerHTML = `<div class="c3tools"><button type="button" data-a="fs" class="c3fs">⛶ 全螢幕</button><button type="button" data-a="all">↗ 全景</button><button type="button" data-a="here">◎ 起點</button><button type="button" data-a="list" class="c3list">≡ 清單</button></div><div class="c3title">台北馬賽道 <b>12.20</b><span>ZERO RUNNING CREW</span></div>
-<div class="c3hint">拖曳移動 · 雙指或滾輪縮放 · 點標籤看說明</div>
+ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · 42.195 公里 · ZERO Running Crew</span></div>
+<div class="c3tools"><div class="grp"><button type="button" data-a="all" title="全景" aria-label="全景"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg></button><button type="button" data-a="here" title="起點" aria-label="起點"><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></svg></button><button type="button" data-a="list" class="c3list" title="賽道點清單" aria-label="賽道點清單"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg></button></div><div class="grp"><button type="button" data-a="fs" class="c3fs" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+<div class="c3hint">拖曳移動 · 雙指縮放 · 點地點看說明</div>
 <div class="c3run" hidden>
- <div class="c3hud"><span class="c3km">0.0<small>K</small></span><span class="c3pace"></span><span class="c3next"></span><span class="c3msg"></span></div>
- <div class="c3tr"><button type="button" data-a="cam">視角：背後</button><button type="button" data-a="exit">← 回到地圖</button></div>
- <div class="c3pad"><button type="button" data-a="l" aria-label="往左">←</button><button type="button" class="c3go" data-a="go">按住跑</button><button type="button" data-a="r" aria-label="往右">→</button></div>
- <div class="c3keys">桌機：按住空白鍵或 ↑ 跑，← → 換位置，V 切換視角</div>
+ <div class="c3hud"><div class="c3ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="bg"/><circle cx="32" cy="32" r="27" class="fg" id="c3arc"/></svg></div><div class="c3stat"><span class="c3km">0.0<small>公里</small></span><span class="c3pace"></span><span class="c3next"></span></div></div>
+ <div class="c3msg"></div>
+ <div class="c3tr grp"><button type="button" data-a="cam" title="切換視角" aria-label="切換視角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" data-a="exit" title="結束" aria-label="回到地圖"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="c3pad"><button type="button" data-a="l" aria-label="往左"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="c3go" data-a="go">按住跑</button><button type="button" data-a="r" aria-label="往右"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="c3keys">空白鍵跑 · ← → 換位置 · V 視角</div>
 </div>`;
 box.appendChild(ui);
 ui.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'all') overview(); if (a === 'here') flyTo(at(0).p, 30, .9, VIEW); if (a === 'exit') stopRun(); if (a === 'cam') toggleCam(); if (a === 'fs') C.full(); if (a === 'list') C.list(); });
@@ -467,9 +476,10 @@ function makeRunner() {
   g.userData = { L1, L2, A1, A2, torso, headG }; g.scale.setScalar(1.25); return g;
 }
 const runner = makeRunner(); runner.visible = false; scene.add(runner);
+const arc = ui.querySelector('#c3arc');
 const runUI = ui.querySelector('.c3run'), kmEl = ui.querySelector('.c3km'), nextEl = ui.querySelector('.c3next'), msgEl = ui.querySelector('.c3msg'), paceEl = ui.querySelector('.c3pace'), camBtn = ui.querySelector('[data-a=cam]');
 let msgT = 0; const say = (t, s = 2.2) => { msgEl.textContent = t; msgEl.classList.add('on'); msgT = s; };
-function toggleCam() { RUN.cam = RUN.cam === 'third' ? 'first' : 'third'; camBtn.textContent = RUN.cam === 'third' ? '視角：背後' : '視角：第一人稱'; runner.visible = RUN.cam === 'third'; }
+function toggleCam() { RUN.cam = RUN.cam === 'third' ? 'first' : 'third'; camBtn.classList.toggle('on', RUN.cam === 'first'); say(RUN.cam === 'third' ? '背後視角' : '第一人稱', 1.2); runner.visible = RUN.cam === 'third'; }
 function startRun(i) {
   RUN.on = true; RUN.km = C.PINS[i][0] >= FULL ? FULL - .6 : C.PINS[i][0]; RUN.v = 0; RUN.lat = RUN.latT = 0; RUN.finished = false; RUN.last = i; RUN.sup = 0; RUN.climb = 0;
   runner.visible = RUN.cam === 'third'; me.visible = false; controls.enabled = false; runUI.hidden = false; ui.classList.add('running');
@@ -538,9 +548,9 @@ function loop() {
     else { want = runner.position.clone().add(new THREE.Vector3(0, .78 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
     camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' ? 12 : 3.2)));
     controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
-    kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>K</small>`;
+    kmEl.innerHTML = `${RUN.km.toFixed(2)}<small>公里</small>`; arc.style.strokeDashoffset = (1 - RUN.km / FULL) * 169.6;
     const base = (C.G().T ? C.G().avg : 360);
-    paceEl.textContent = RUN.v > .01 ? `配速 ${fmtPace(base * vmax / RUN.v)} /km` : '按住開始跑';
+    paceEl.textContent = RUN.v > .01 ? `${fmtPace(base * vmax / RUN.v)} /公里` : '按住開始跑';
     const ni = C.PINS.findIndex(q => q[0] > RUN.km + .01);
     nextEl.textContent = ni >= 0 ? `下一站 ${C.PINS[ni][1]} · 還有 ${(C.PINS[ni][0] - RUN.km).toFixed(1)} K` : '';
     const pi = C.PINS.findIndex(q => Math.abs(q[0] - RUN.km) < .05); if (pi >= 0 && pi !== RUN.last) { RUN.last = pi; say(`${C.PINS[pi][1]}　${C.PINS[pi][2]}`); C.pick(pi, true); }
