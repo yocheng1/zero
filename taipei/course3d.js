@@ -563,6 +563,7 @@ const AV_OPT = {
 const HAIRS = ['短髮', '馬尾', '包頭', '寸頭'];
 const loadAv = () => { let a = {}; try { a = JSON.parse(localStorage.getItem('toybox.avatar')) || {}; } catch (e) {} const g = C.G(); return Object.assign({ name: (g.name || '').slice(0, 10), bib: String(1000 + Math.floor(Math.random() * 8999)), shirt: 0, shorts: 0, shoes: 0, skin: 0, hairc: 0, hair: 0, cap: 0 }, a); };
 let AV = loadAv();
+const AVG = () => AV;
 const saveAv = () => { try { localStorage.setItem('toybox.avatar', JSON.stringify(AV)); } catch (e) {} };
 function bibTex(no, name) {
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const cx = cv.getContext('2d');
@@ -603,8 +604,8 @@ function makeRunner() {
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false })); tag.center.set(.5, 0); tag.position.y = .72; tag.renderOrder = 20; g.add(tag);
   g.userData = { L1, L2, A1, A2, torso, headG, M_, bibM, hairs, capG, tag }; g.scale.setScalar(1.25); return g;
 }
-function applyAv(r) {
-  const u = r.userData, c = (m, v) => u.M_[m].color.setHex(v);
+function applyAv(r, AV = AVG()) {
+  const u = r.userData, c = (m, v) => u.M_[m].color.setHex(v ?? 0xffffff);
   c('shirt', AV_OPT.shirt[AV.shirt]); c('shorts', AV_OPT.shorts[AV.shorts]); c('shoes', AV_OPT.shoes[AV.shoes]); c('skin', AV_OPT.skin[AV.skin]); c('hair', AV_OPT.hairc[AV.hairc]);
   u.hairs.forEach((h, i) => h.visible = i === AV.hair);
   const cc = AV_OPT.cap[AV.cap]; u.capG.visible = cc !== null; if (cc !== null) c('cap', cc);
@@ -672,6 +673,7 @@ function startRun(i) {
   try { if (!localStorage.getItem('toybox.avseen')) setTimeout(openAv, 400); } catch (e) {}
 }
 function stopRun() {
+  setTimeout(() => { if (NET.room) drawBoard(); }, 300);
   grabBtn.hidden = true; avP.hidden = true; ui.querySelector('.c3shot').hidden = true; RUN.on = false; runner.visible = false; me.visible = true; controls.enabled = true; runUI.hidden = true; ui.classList.remove('running');
   pins.forEach(p => p.visible = true); sticks.forEach(p => p.visible = true); showP(pack, false);
   camera.fov = 32; camera.updateProjectionMatrix(); pinScale();
@@ -706,6 +708,7 @@ function loop() {
   wheel.rotation.z += dt * .12;
   CLOUDS.forEach((c, i) => { c.position.x += dt * (.4 + i % 3 * .15); if (c.position.x > CX + RX * 1.4) c.position.x = CX - RX * 1.4; });
   BOATS.forEach((b, i) => { b.a += dt * .006 * (i % 2 ? 1 : -1); const [x, z] = edge(b.a, b.r); const dx = x - b.g.position.x, dz = z - b.g.position.z; if (dx || dz) b.g.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; b.g.position.set(x, -2.05 + Math.sin(tAll * 1.5 + i) * .05, z); });
+  netTick(dt); netSend(performance.now()); if (RUN.on && NET.room && (tAll * 4 | 0) !== NET.bt) { NET.bt = tAll * 4 | 0; drawBoard(); }
   me.position.copy(at(meKm).p); me.position.y += Math.sin(tAll * 3) * .08 + .05; me.rotation.y += dt;
   if (fly) { fly.t += dt / fly.dur; const e = 1 - Math.pow(1 - Math.min(1, fly.t), 3); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.t >= 1) fly = null; }
   if (RUN.on) {
@@ -755,6 +758,69 @@ function loop() {
   if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
 }
+
+// ---------- 線上一起跑（room：同時打開這頁的人） ----------
+const NET = { room: null, peers: [], ghosts: new Map(), last: 0, lastSent: '' };
+const ghostPool = [];
+const lb = document.createElement('div'); lb.className = 'c3lb'; lb.hidden = true; ui.appendChild(lb);
+const onl = document.createElement('div'); onl.className = 'c3onl'; onl.hidden = true; ui.querySelector('.c3title').appendChild(onl);
+const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+function peerAv(p) { const a = Array.isArray(p.a) ? p.a : []; return { name: String(p.n || '').slice(0, 10), bib: String(p.b || '').slice(0, 6), shirt: clampI(a[0], 8), shorts: clampI(a[1], 5), shoes: clampI(a[2], 5), skin: clampI(a[3], 4), hairc: clampI(a[4], 4), hair: clampI(a[5], 4), cap: clampI(a[6], 6) }; }
+function getGhost(id) {
+  let g = NET.ghosts.get(id); if (g) return g;
+  const r = ghostPool.pop() || (() => { const m = makeRunner(); scene.add(m); return m; })();
+  g = { r, k: null, lat: 0, ph: Math.random() * 6, key: '' }; NET.ghosts.set(id, g); return g;
+}
+function dropGhost(id) { const g = NET.ghosts.get(id); if (!g) return; g.r.visible = false; ghostPool.push(g.r); NET.ghosts.delete(id); }
+function netPeers() {
+  const others = NET.peers.filter(p => p.kind === 'viewer' && !p.isMe && p.presence && p.presence.v === 1 && p.presence.m === C.MODE);
+  const seen = new Set();
+  others.slice(0, 16).forEach(p => {
+    seen.add(p.peer); const pr = p.presence; const g = getGhost(p.peer);
+    const av = peerAv(pr); const key = JSON.stringify(av); if (key !== g.key) { applyAv(g.r, av); g.key = key; }
+    g.target = Math.min(FULL, Math.max(0, +pr.k || 0)); g.tlat = THREE.MathUtils.clamp(+pr.l || 0, -.32, .32); g.run = !!pr.r; g.sp = Math.max(0, +pr.s || 0); if (g.k === null) g.k = g.target;
+  });
+  [...NET.ghosts.keys()].forEach(id => { if (!seen.has(id)) dropGhost(id); });
+  drawBoard();
+}
+function drawBoard() {
+  const all = NET.peers.filter(p => p.kind === 'viewer' && p.presence && p.presence.v === 1);
+  const n = all.length;
+  onl.hidden = !NET.room; onl.textContent = n > 1 ? `● 線上 ${n} 人` : '● 線上，只有你';
+  const racers = all.filter(p => p.presence.m === C.MODE && p.presence.r).map(p => ({ me: p.isMe && p.sameTab, n: String(p.presence.n || '跑者').slice(0, 10), k: Math.min(FULL, Math.max(0, +p.presence.k || 0)) }));
+  if (RUN.on && !racers.some(x => x.me)) racers.push({ me: true, n: AV.name || '你', k: RUN.km });
+  racers.sort((a, b) => b.k - a.k);
+  lb.hidden = !NET.room || racers.length < 1 || (!RUN.on && racers.length < 1);
+  lb.replaceChildren();
+  const h = document.createElement('b'); h.textContent = `即時排行 · ${C.MODE === 'full' ? '全馬' : '半馬'}`; lb.appendChild(h);
+  racers.slice(0, 6).forEach((x, i) => { const row = document.createElement('div'); row.className = x.me ? 'me' : ''; const a = document.createElement('span'); a.textContent = `${i + 1}`; const b = document.createElement('span'); b.textContent = x.me ? `${x.n}（你）` : x.n; const c = document.createElement('span'); c.textContent = x.k >= FULL - .001 ? '完賽' : `${x.k.toFixed(1)}K`; row.append(a, b, c); lb.appendChild(row); });
+  if (racers.length > 6) { const m = document.createElement('i'); m.textContent = `還有 ${racers.length - 6} 人在跑`; lb.appendChild(m); }
+}
+function netSend(now) {
+  if (!NET.room || now - NET.last < 180) return; NET.last = now;
+  const pr = { v: 1, m: C.MODE, n: AV.name, b: AV.bib, a: [AV.shirt, AV.shorts, AV.shoes, AV.skin, AV.hairc, AV.hair, AV.cap], r: RUN.on ? 1 : 0, k: RUN.on ? +RUN.km.toFixed(3) : 0, l: RUN.on ? +RUN.lat.toFixed(2) : 0, s: RUN.on ? +RUN.v.toFixed(3) : 0 };
+  const key = JSON.stringify(pr); if (key === NET.lastSent) return; NET.lastSent = key; NET.room.presence(pr).catch(() => {});
+}
+function netTick(dt) {
+  NET.ghosts.forEach(g => {
+    if (!g.run) { g.r.visible = false; return; }
+    g.k += (g.target - g.k) * Math.min(1, dt * 3) + g.sp * dt * .6; if (g.k > g.target + .05) g.k = g.target + .05; g.lat += (g.tlat - g.lat) * Math.min(1, dt * 5);
+    const { p, dir } = at(g.k); const n = new THREE.Vector3(-dir.z, 0, dir.x);
+    g.r.position.set(p.x + n.x * g.lat, p.y + .06, p.z + n.z * g.lat); g.r.rotation.y = Math.atan2(dir.x, dir.z); g.r.visible = true;
+    const u = g.r.userData, sp = Math.min(1, g.sp / .05); g.ph += (3.2 + Math.min(1, g.sp / .27) * 4.4) * dt * sp;
+    const sw = Math.sin(g.ph * Math.PI) * sp; u.L1.rotation.x = sw * .9; u.L2.rotation.x = -sw * .9; u.A1.rotation.x = -sw; u.A2.rotation.x = sw; u.torso.rotation.x = .15 * sp;
+    u.L1.userData.knee.rotation.x = Math.max(0, -Math.sin(g.ph * Math.PI - .6)) * 1.2 * sp; u.L2.userData.knee.rotation.x = Math.max(0, Math.sin(g.ph * Math.PI - .6)) * 1.2 * sp;
+    u.tag.visible = !!u.tag.material.map;
+    if (!RUN.on) g.r.scale.setScalar(Math.min(6, Math.max(1.25, camera.position.distanceTo(g.r.position) * .05))); else g.r.scale.setScalar(1.25);
+  });
+}
+(async () => {
+  try { if (!window.claude || !window.claude.use) return; const room = await window.claude.use('room'); if (!room) return;
+    NET.room = room; drawBoard();
+    room.onPeers(ch => { NET.peers = ch.peers; netPeers(); }, () => { NET.room = null; onl.hidden = true; lb.hidden = true; NET.ghosts.forEach((g, id) => dropGhost(id)); });
+  } catch (e) {}
+})();
+
 loop();
 
 window.COURSE3D = {
