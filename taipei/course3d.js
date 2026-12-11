@@ -270,12 +270,12 @@ for (let la = LAT0 + DLA / 2; la < LAT1; la += DLA) for (let lo = LON0 + DLO / 2
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
     const c = P([la + a * DLA * .27, lo + b * DLO * .27]); const x = c.x, z = c.z;
     if (!inIsland(x, z, 2.2)) continue;
+    if (Math.hypot(x - RP[0].x, z - RP[0].z) < 4.6) continue;
     const dr = minDist(x, z, ROUTE2), dv = minDist(x, z, RVS);
     if (dv < 3) { if (dv > 1.6 && rnd() < .5) trees.push([x + (rnd() - .5) * .4, z + (rnd() - .5) * .4, .8 + rnd() * .4]); continue; }
     if (inPark(x, z)) { for (let j = 0; j < 3; j++) trees.push([x + (rnd() - .5) * .9, z + (rnd() - .5) * .9, .9 + rnd() * .5]); continue; }
     if (dr < 1.0 || nearLM(x, z)) { if (dr > .8 && rnd() < .3) trees.push([x, z, .9]); continue; }
     if (rnd() < .1) { trees.push([x, z, 1]); continue; }
-    if (Math.hypot(x - RP[0].x, z - RP[0].z) < 4.2) continue;
     const d101 = Math.hypot(x - C101.x, z - C101.z), xinyi = d101 < 11;
     const w = .62 + rnd() * .22, d = .62 + rnd() * .22;
     const far = Math.min(1, (dr - 1) / 5);
@@ -531,7 +531,6 @@ ui.innerHTML = `<div class="c3title"><b>台北馬賽道</b><span>12.20 · ${C.MO
  <div class="c3pc"><button type="button" data-a="slow" aria-label="放慢配速">−</button><span><small>配速</small><b class="c3pv">5'30"</b></span><button type="button" data-a="fast" aria-label="加快配速">+</button></div>
  <button type="button" class="c3grab" hidden>拿水</button>
  <div class="c3msg"></div>
- <div class="c3bib"><small>號碼布</small><b class="c3bibn">0000</b><span class="c3bibm"></span></div>
  <div class="c3cd" hidden></div>
  <div class="c3pacer"></div>
  <div class="c3tr grp"><button type="button" data-a="snd" title="聲音" aria-label="聲音開關" class="c3snd"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button type="button" data-a="me" title="我的跑者" aria-label="我的跑者"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button type="button" data-a="shot" title="拍照分享" aria-label="拍照分享"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button><button type="button" data-a="cam" title="切換視角" aria-label="切換視角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" data-a="exit" title="結束" aria-label="回到地圖"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -601,11 +600,25 @@ function stripeTex(c) {
   cx.fillStyle = '#' + c.toString(16).padStart(6, '0'); cx.fillRect(0, 0, 64, 64); cx.fillStyle = c === 0xFFFFFF ? '#E8452C' : '#ffffff'; for (let y = 4; y < 64; y += 16) cx.fillRect(0, y, 64, 7);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 2); return t;
 }
-function backTex(txt) {
-  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const cx = cv.getContext('2d');
-  cx.fillStyle = '#fff'; cx.fillRect(0, 0, 320, 240); cx.fillStyle = '#111'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  let f = 84; cx.font = `800 ${f}px -apple-system,"PingFang TC",sans-serif`; while (cx.measureText(txt).width > 296 && f > 26) { f -= 4; cx.font = `800 ${f}px -apple-system,"PingFang TC",sans-serif`; } cx.fillText(txt || ' ', 160, 124);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+function backTex(no, name, slogan) {
+  const W = 390, H = 300, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
+  const half = (window.COURSE && /half/.test(String(window.COURSE.MODE || ''))), band = half ? '#1F6FD1' : '#D7262B';
+  const F = (w, s, f = '-apple-system,"PingFang TC","SF Pro Display",sans-serif') => `${w} ${s}px ${f}`;
+  cx.fillStyle = '#FBFAF6'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = band; cx.fillRect(0, 0, W, 58);
+  cx.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 6; k++) { cx.beginPath(); cx.moveTo(250 + k * 26, 0); cx.lineTo(280 + k * 26, 0); cx.lineTo(250 + k * 26, 58); cx.lineTo(220 + k * 26, 58); cx.fill(); }
+  cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.textAlign = 'left'; cx.font = F(800, 22); cx.fillText('2026 台北馬拉松', 16, 22);
+  cx.font = F(700, 12); cx.globalAlpha = .9; cx.fillText('TAIPEI MARATHON · 12.20', 17, 44); cx.globalAlpha = 1;
+  cx.textAlign = 'right'; cx.font = F(800, 20); cx.fillText(half ? '半馬 21K' : '全馬 42K', W - 16, 30);
+  cx.fillStyle = '#111'; cx.textAlign = 'center'; let f = 128; cx.font = F(800, f); while (cx.measureText(no || '').width > 330 && f > 40) { f -= 6; cx.font = F(800, f); } cx.fillText(no || '', W / 2, 140);
+  cx.fillStyle = band; cx.fillRect(40, 206, W - 80, 3);
+  cx.fillStyle = '#111'; let g = 34; cx.font = F(800, g); while (cx.measureText(name || '').width > 300 && g > 16) { g -= 2; cx.font = F(800, g); } cx.fillText(name || '', W / 2, 232);
+  cx.fillStyle = '#E9E8E3'; cx.fillRect(0, 258, W, 42); cx.setLineDash([6, 5]); cx.strokeStyle = '#B9B7B0'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, 258); cx.lineTo(W, 258); cx.stroke(); cx.setLineDash([]);
+  cx.fillStyle = '#2b2b2b'; for (let x = 18, k = 0; x < 150; k++) { const w = 1 + ((k * 7 + (no || '').length) % 3); cx.fillRect(x, 266, w, 26); x += w + 2; }
+  cx.fillStyle = '#555'; cx.textAlign = 'left'; cx.font = F(700, 12); cx.fillText('CHIP 計時晶片 · 勿撕', 162, 272);
+  cx.font = F(600, 11); cx.fillStyle = '#888'; cx.fillText('非官方 · 遊戲用號碼布', 162, 289);
+  cx.fillStyle = '#fff'; cx.strokeStyle = '#C9C7C0'; cx.lineWidth = 2; for (const [x, y] of [[14, 72], [W - 14, 72], [14, 244], [W - 14, 244]]) { cx.beginPath(); cx.arc(x, y, 6, 0, 7); cx.fill(); cx.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function nameTex(name) {
   const cv = document.createElement('canvas'), k = 3; const cx = cv.getContext('2d'); const font = `700 ${15 * k}px -apple-system,"PingFang TC",sans-serif`;
@@ -621,7 +634,7 @@ function makeRunner() {
   torso.add(mm(new THREE.CapsuleGeometry(.08, .12, 4, 12), M_.shirt, 0, .1, 0));
   torso.add(mm(new THREE.CylinderGeometry(.083, .086, .07, 14), M_.shorts, 0, -.01, 0));
   const bibM = new THREE.MeshBasicMaterial({ toneMapped: false }); const bib = new THREE.Mesh(new THREE.PlaneGeometry(.11, .082), bibM); bib.position.set(0, .1, .083); torso.add(bib);
-  const bibBM = new THREE.MeshBasicMaterial({ toneMapped: false }); const bibB = new THREE.Mesh(new THREE.PlaneGeometry(.12, .09), bibBM); bibB.position.set(0, .1, -.083); bibB.rotation.y = Math.PI; torso.add(bibB);
+  const bibBM = new THREE.MeshBasicMaterial({ toneMapped: false }); const bibB = new THREE.Mesh(new THREE.PlaneGeometry(.13, .1), bibBM); bibB.position.set(0, .1, -.083); bibB.rotation.y = Math.PI; torso.add(bibB);
   const headG = new THREE.Group(); headG.position.y = .28; torso.add(headG);
   headG.add(mm(new THREE.SphereGeometry(.085, 18, 14), M_.skin));
   for (const x of [-.03, .03]) headG.add(mm(new THREE.SphereGeometry(.012, 8, 6), mat(0x1c1c1e), x, .005, .079));
@@ -649,7 +662,7 @@ function makeRunner() {
   const trim = mm(new THREE.CylinderGeometry(.087, .087, .02, 16), mat(0xffffff), 0, -.045, 0); torso.add(trim);
   const neck = mm(new THREE.TorusGeometry(.05, .009, 6, 18), mat(0xffffff), 0, .2, .012); neck.rotation.x = Math.PI / 2 - .25; torso.add(neck);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false })); tag.center.set(.5, 0); tag.position.y = .72; tag.renderOrder = 20; g.add(tag);
-  g.userData = { L1, L2, A1, A2, torso, headG, M_, bibM, bibBM, hairs, capG, hats, accs, cape, tutu, belt, trim, neck, tag }; g.scale.setScalar(1.25); return g;
+  g.userData = { L1, L2, A1, A2, torso, headG, M_, bibM, bibBM, bib, bibB, hairs, capG, hats, accs, cape, tutu, belt, trim, neck, tag }; g.scale.setScalar(1.25); return g;
 }
 function applyAv(r, AV = AVG()) {
   const u = r.userData, c = (m, v) => u.M_[m].color.setHex(v ?? 0xffffff);
@@ -663,12 +676,12 @@ function applyAv(r, AV = AVG()) {
   u.M_.shirt.needsUpdate = true; u.neck.visible = o === 0; u.belt.visible = o === 2; u.trim.visible = o === 2; u.cape.visible = o === 3; u.tutu.visible = o === 4;
   if (o === 3) u.cape.material.color.setHex(AV.shirt === 0 ? 0x2C63A8 : 0xD7262B);
   if (u.bibM.map) u.bibM.map.dispose(); u.bibM.map = bibTex(AV.bib, AV.name); u.bibM.needsUpdate = true;
-  if (u.bibBM.map) u.bibBM.map.dispose(); u.bibBM.map = backTex(AV.back || AV.name || ''); u.bibBM.needsUpdate = true;
+  if (u.bibBM.map) u.bibBM.map.dispose(); u.bibBM.map = backTex(AV.bib, AV.name, AV.back); u.bibBM.needsUpdate = true;
   if (u.tag.material.map) u.tag.material.map.dispose();
   const tagTxt = AV.name ? (AV.crew ? `${AV.name} · ${AV.crew}` : AV.name) : '';
   if (tagTxt) { const n = nameTex(tagTxt); u.tag.material.map = n.t; u.tag.material.needsUpdate = true; u.tag.scale.set(.09 * n.r, .09, 1); u.tag.visible = true; } else u.tag.visible = false;
 }
-const runner = makeRunner(); runner.visible = false; scene.add(runner); applyAv(runner);
+const runner = makeRunner(); runner.visible = false; scene.add(runner); applyAv(runner); runner.scale.setScalar(1.75); runner.userData.tag.position.y = .7;
 runner.userData.A2.add(new THREE.Object3D());
 const enEl = ui.querySelector('.c3en i'), finP = ui.querySelector('.c3fin');
 const ghostEl = document.createElement('span'); ghostEl.className = 'c3ghost'; ui.querySelector('.c3stat').appendChild(ghostEl);
@@ -759,7 +772,7 @@ function startRun(i, opts) {
   pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false);
   pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); showP(pack, true);
   camera.fov = 62; camera.updateProjectionMatrix();
-  { const { p, dir } = at(RUN.km); runner.position.copy(p); runner.rotation.y = Math.atan2(dir.x, dir.z); camera.position.copy(p).addScaledVector(dir, -2.75).add(new THREE.Vector3(0, 1.6, 0)); controls.target.copy(p).addScaledVector(dir, 3.4).add(new THREE.Vector3(0, .25, 0)); camera.lookAt(controls.target); fly = null; }
+  { const { p, dir } = at(RUN.km); runner.position.copy(p); runner.rotation.y = Math.atan2(dir.x, dir.z); camera.position.copy(p).addScaledVector(dir, -3.7).add(new THREE.Vector3(0, 1.95, 0)); controls.target.copy(p).addScaledVector(dir, 3.6).add(new THREE.Vector3(0, .3, 0)); camera.lookAt(controls.target); fly = null; }
   host.scrollIntoView({ block: 'center', behavior: 'smooth' });
   say(`從 ${C.PINS[i][1]} 出發`);
   try { if (!(opts && opts.cd) && !localStorage.getItem('toybox.avseen')) setTimeout(openAv, 400); } catch (e) {}
@@ -907,11 +920,13 @@ const scoreOf = () => RUN.hi * 10 + RUN.hugs * 30 + (RUN.perfect || 0) * 50 + RU
 
 // ---------- 配速員（氣球＋旗子） ----------
 const PACERS = (C.MODE === 'full' ? [['3:30', 3.5], ['4:00', 4], ['4:30', 4.5], ['5:00', 5], ['5:30', 5.5]] : [['1:45', 1.75], ['2:00', 2], ['2:15', 2.25], ['2:30', 2.5]]).map(([lab, hrs], i) => {
-  const r = makeRunner(); applyAv(r, { name: '', bib: '', shirt: 0, shorts: 0, shoes: 0, skin: i % 4, hairc: 0, hair: i % 4, hatT: 2, capc: 2, acc: 0, outfit: 0, back: `配速 ${lab}` }); r.userData.tag.visible = false; scene.add(r); r.visible = false;
+  const r = makeRunner(); applyAv(r, { name: '', bib: '', shirt: 0, shorts: 0, shoes: 0, skin: i % 4, hairc: 0, hair: i % 4, hatT: 2, capc: 2, acc: 0, outfit: 0, back: '' }); r.userData.tag.visible = false; r.userData.bib.visible = false; r.userData.bibB.visible = false; scene.add(r); r.visible = false;
   const col = [0xF2C14E, 0x2C63A8, 0x34C759, 0xF08FA8, 0x8E6CC9][i % 5];
   const str = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, .5, 4), mat(0x888888)); str.position.set(.1, .62, -.04); r.add(str);
-  const bal = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshLambertMaterial({ color: col })); bal.scale.y = 1.2; bal.position.set(.1, .95, -.04); r.add(bal);
-  const flag = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(lab, 256, 128, '#' + col.toString(16).padStart(6, '0'), '#1c1c1e', 84), toneMapped: false })); flag.scale.set(.24, .12, 1); flag.position.set(.1, 1.18, -.04); r.add(flag);
+  const bcv = document.createElement('canvas'); bcv.width = 512; bcv.height = 256; { const bx = bcv.getContext('2d'); bx.fillStyle = '#' + col.toString(16).padStart(6, '0'); bx.fillRect(0, 0, 512, 256); bx.fillStyle = '#ffffff'; bx.font = '900 64px -apple-system,"SF Pro Display",sans-serif'; bx.textAlign = 'center'; bx.textBaseline = 'middle'; for (const x of [128, 384]) bx.fillText(lab, x, 132); }
+  const btx = new THREE.CanvasTexture(bcv); btx.colorSpace = THREE.SRGBColorSpace;
+  const bal = new THREE.Mesh(new THREE.SphereGeometry(.13, 24, 16), new THREE.MeshLambertMaterial({ map: btx })); bal.scale.y = 1.15; bal.position.set(.1, 1.0, -.04); r.add(bal); r.userData.bal = bal;
+  str.scale.y = 1.2;
   return { lab, pace: hrs * 3600 / FULL, r, km: 0, ph: i };
 });
 // ---------- 計時地墊、終點計時鐘 ----------
@@ -922,8 +937,8 @@ const clockCv = document.createElement('canvas'); clockCv.width = 512; clockCv.h
 { const { p, dir } = at(FULL - .03); const pl = new THREE.Mesh(new THREE.PlaneGeometry(.7, .175), new THREE.MeshBasicMaterial({ map: clockTex, side: THREE.DoubleSide, toneMapped: false })); pl.position.set(p.x, .98, p.z); pl.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI; scene.add(pl); }
 function drawClock(t) { const cx = clockCv.getContext('2d'); cx.fillStyle = '#111'; cx.fillRect(0, 0, 512, 128); cx.fillStyle = '#FF3B30'; cx.font = '800 92px ui-monospace,Menlo,monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const s2 = Math.max(0, Math.round(t)); cx.fillText(`${Math.floor(s2 / 3600)}:${String(Math.floor(s2 % 3600 / 60)).padStart(2, '0')}:${String(s2 % 60).padStart(2, '0')}`, 256, 68); clockTex.needsUpdate = true; }
 drawClock(0);
-const bibEl = ui.querySelector('.c3bib'), cdEl = ui.querySelector('.c3cd'), pacerEl = ui.querySelector('.c3pacer');
-function drawBibHud() { ui.querySelector('.c3bibn').textContent = AV.bib || '----'; ui.querySelector('.c3bibm').textContent = AV.name || ''; }
+const cdEl = ui.querySelector('.c3cd'), pacerEl = ui.querySelector('.c3pacer');
+function drawBibHud() {}
 
 // ---------- 教練：跑者實用提示 ----------
 const coachEl = document.createElement('div'); coachEl.className = 'c3coach'; ui.querySelector('.c3run').appendChild(coachEl);
@@ -999,9 +1014,9 @@ function loop() {
     pk.forEach((r, j) => { r.dk += (r.v * .12 - RUN.v) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; let k = RUN.km + r.dk; if (k < .02) k = .02 + (r.dk + .2) * .5; k = Math.min(FULL, k); const a = at(k); const ph = tAll * 9 * r.v + r.ph, sw2 = Math.sin(ph); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.cos(ph)) * .022, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z), { legs: sw2 * .8, arms: sw2 * .85, lean: .1 }); });
     flush(pack);
     let want, look;
-    if (!avP.hidden) { const sd = new THREE.Vector3(-dir.z, 0, dir.x); const nar = box.clientWidth < 700; want = runner.position.clone().addScaledVector(dir, nar ? 1.9 : 1.35).addScaledVector(sd, nar ? .55 : .45).add(new THREE.Vector3(0, nar ? .95 : .66, 0)); look = runner.position.clone().add(new THREE.Vector3(0, .42, 0)).addScaledVector(sd, .12); if (nar) look.y -= .42; else look.addScaledVector(sd, -.25); runner.visible = true; }
-    else if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -2.75).add(new THREE.Vector3(0, 1.6, 0)); look = runner.position.clone().addScaledVector(dir, 3.4).add(new THREE.Vector3(0, .25, 0)); }
-    else { want = runner.position.clone().add(new THREE.Vector3(0, .78 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
+    if (!avP.hidden) { const sd = new THREE.Vector3(-dir.z, 0, dir.x); const nar = box.clientWidth < 700; want = runner.position.clone().addScaledVector(dir, nar ? 2.7 : 1.9).addScaledVector(sd, nar ? .75 : .6).add(new THREE.Vector3(0, nar ? 1.3 : .92, 0)); look = runner.position.clone().add(new THREE.Vector3(0, .6, 0)).addScaledVector(sd, .16); if (nar) look.y -= .6; else look.addScaledVector(sd, -.25); runner.visible = true; }
+    else if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -3.7).add(new THREE.Vector3(0, 1.95, 0)); look = runner.position.clone().addScaledVector(dir, 3.6).add(new THREE.Vector3(0, .3, 0)); }
+    else { want = runner.position.clone().add(new THREE.Vector3(0, 1.08 + bob * 1.4, 0)); look = runner.position.clone().addScaledVector(dir, 3).add(new THREE.Vector3(0, .55, 0)); }
     camera.position.lerp(want, Math.min(1, dt * (RUN.cam === 'first' && avP.hidden ? 12 : 3.2)));
     controls.target.lerp(look, Math.min(1, dt * 5)); camera.lookAt(controls.target);
     { const sf = THREE.MathUtils.clamp(RUN.v / .16, 0, 1.8); const want2 = 62 + sf * 7; if (Math.abs(camera.fov - want2) > .05) { camera.fov += (want2 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); } speedEl.style.opacity = Math.max(0, (RUN.v - .17) / .1).toFixed(2); camera.rotation.z += (RUN.latT - RUN.lat) * -.15; }
@@ -1052,7 +1067,7 @@ function loop() {
     scEl.textContent = `${scoreOf()} 分`;
     // 配速員：從你起跑的位置，用各自的配速跑
     { let best = null; PACERS.forEach(q => { if (RUN.gt <= 0) { q.r.visible = false; return; } q.km = Math.min(FULL, RUN.startKm + RUN.realT / q.pace); const d = q.km - RUN.km; q.r.visible = Math.abs(d) < 1.2;
-        if (q.r.visible) { const a2 = at(q.km); const n2 = new THREE.Vector3(-a2.dir.z, 0, a2.dir.x); const lat = ((q.ph % 3) - 1) * .18; q.r.position.set(a2.p.x + n2.x * lat, a2.p.y + .06, a2.p.z + n2.z * lat); q.r.rotation.y = Math.atan2(a2.dir.x, a2.dir.z); const sw2 = Math.sin(tAll * 9 + q.ph) * (q.km < FULL ? 1 : 0); const gu = q.r.userData; gu.L1.rotation.x = sw2 * .9; gu.L2.rotation.x = -sw2 * .9; gu.A1.rotation.x = -sw2; gu.A2.rotation.set(0, 0, -2.6); }
+        if (q.r.visible) { const a2 = at(q.km); const n2 = new THREE.Vector3(-a2.dir.z, 0, a2.dir.x); const lat = ((q.ph % 3) - 1) * .18; q.r.position.set(a2.p.x + n2.x * lat, a2.p.y + .06, a2.p.z + n2.z * lat); q.r.rotation.y = Math.atan2(a2.dir.x, a2.dir.z); const sw2 = Math.sin(tAll * 9 + q.ph) * (q.km < FULL ? 1 : 0); const gu = q.r.userData; gu.L1.rotation.x = sw2 * .9; gu.L2.rotation.x = -sw2 * .9; gu.A1.rotation.x = -sw2; gu.A2.rotation.set(0, 0, -2.6); gu.bal && (gu.bal.rotation.y = q.r.rotation.y * -1 + Math.sin(tAll + q.ph) * .3 - Math.PI / 2); }
         if (!best || Math.abs(d) < Math.abs(best.d)) best = { q, d }; });
       pacerEl.textContent = best && RUN.gt > 2 ? (Math.abs(best.d) < .02 ? `跟著 ${best.q.lab} 配速員` : best.d > 0 ? `${best.q.lab} 配速員在前面 ${Math.round(best.d * 1000)} 公尺` : `領先 ${best.q.lab} 配速員 ${Math.round(-best.d * 1000)} 公尺`) : ''; }
     for (const m of MATS) { if (!m.done && RUN.km >= m.k && RUN.km - m.k < .05 && RUN.km > RUN.startKm + .01) { m.done = true; AU.fx('beep'); } }
