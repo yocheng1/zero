@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台北馬玩具箱｜ZERO Running Crew</title>
+<meta name="description" content="給台北馬跑者和加油親友的小工具：跑馬籤、配速手環、賽前裝備清單、賽中換算、完賽總結，還有親友專用的經過時間、應援牌和應援號碼布。">
+<meta property="og:title" content="台北馬玩具箱">
+<meta property="og:description" content="填一次目標，從抽籤一路用到終點。ZERO Running Crew 製作的非官方小工具。">
+<meta property="og:image" content="https://zerorunningcrew.web.app/taipei/og.png">
+<meta property="og:url" content="https://zerorunningcrew.web.app/taipei/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、清楚、好用；像一份做得很好的賽事指南
+   IDEA: 一條從設定走到終點的清單，每一步只做一件事
+   PICTURE: 沒有裝飾，只有大字、數字和成品圖
+   COLOUR and TYPE: 白 #FAFAF7、墨黑 #111、唯一亮色黃 #F2DE3A；只用思源黑體（Noto Sans TC）
+   LAYOUT: 首頁兩個入口；跑者頁上方步驟列；左操作右成品 */
+:root{color-scheme:light;--bg:#FAFAF7;--ink:#111;--mut:#6b6a66;--line:#e2e0da;--y:#F2DE3A;--acc:#2a5bd7}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:24px;padding:0 max(4vw,16px);height:56px}
+.bar .logo{font-weight:900;font-size:17px;text-decoration:none}
+.bar nav{display:flex;gap:20px}
+.bar nav a{text-decoration:none;font-size:15px;font-weight:700;color:var(--mut);padding:16px 0}
+.bar nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+/* home */
+.hero{padding:clamp(48px,8vw,110px) 0 clamp(30px,4vw,50px)}
+.hero .kick{font-size:14px;font-weight:700;color:var(--mut);margin:0 0 14px}
+.hero h1{font-size:clamp(44px,7.5vw,96px);line-height:1.05}
+.hero p{font-size:clamp(17px,1.7vw,20px);color:var(--mut);max-width:30em;margin:18px 0 0}
+.hero .cd{display:inline-block;margin-top:26px;font-weight:900;font-size:15px;background:var(--y);padding:4px 10px}
+.doors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:2px solid var(--ink);margin-bottom:clamp(48px,6vw,90px)}
+.door{display:grid;gap:18px;align-content:start;padding:28px 28px 32px 0;text-decoration:none;border-bottom:1px solid var(--line)}
+.door+.door{padding-left:28px;border-left:1px solid var(--line)}
+.door .no{font-size:13px;font-weight:700;color:var(--mut)}
+.door h2{font-size:clamp(34px,4.4vw,56px);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.door h2::after{content:"→";font-weight:500;transition:transform .2s}
+.door:hover h2::after{transform:translateX(6px)}
+.door ol{margin:0;padding-left:1.3em;color:var(--mut);display:grid;gap:2px}
+.door .today{justify-self:start;font-size:14px;font-weight:900;background:var(--y);padding:3px 10px}
+@media(max-width:720px){.doors{grid-template-columns:minmax(0,1fr)}.door+.door{padding-left:0;border-left:0}}
+/* pages */
+.page{padding:clamp(28px,4vw,52px) 0 72px}
+.phead h1{font-size:clamp(34px,5vw,56px)}
+.phead p{margin:8px 0 0;color:var(--mut);max-width:34em}
+.track{margin:26px 0 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.track ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(110px,1fr))}
+.track a{display:grid;gap:2px;padding:12px 10px 14px 0;text-decoration:none;color:var(--mut);font-size:14px;font-weight:700;position:relative}
+.track a b{font-size:12px;font-weight:700}
+.track a.done b::after{content:" ✓";color:var(--ink)}
+.track a[aria-current=step]{color:var(--ink)}
+.track a[aria-current=step]::before{content:"";position:absolute;left:0;right:10px;top:-2px;height:4px;background:var(--y)}
+.track em{font-style:normal;font-size:11px;font-weight:900;background:var(--y);color:var(--ink);padding:0 6px;justify-self:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start;margin-top:clamp(26px,3.6vw,44px)}
+.out{display:grid;justify-items:center;gap:14px;position:sticky;top:76px}
+.out canvas{width:100%;max-width:380px;height:auto;border:1px solid var(--line)}
+.out canvas.land{max-width:540px}
+.ctl{display:grid;gap:22px;align-content:start}
+.sh{font-size:clamp(24px,2.8vw,32px)}
+.sh b{font-weight:700;color:var(--mut);margin-right:10px;font-size:.7em}
+.f{display:grid;gap:6px}
+.lb{font-size:14px;font-weight:700}
+.lb small{font-weight:400;color:var(--mut);margin-left:6px;font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+input[type=text],select{font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:#fff;border:1px solid #cfccc5;border-radius:6px;padding:10px 12px;min-height:48px;width:100%}
+input[type=text]::placeholder{color:#a3a09a;font-weight:400;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:block;padding:8px 14px;min-height:44px;line-height:26px;border:1px solid #cfccc5;border-radius:6px;font-size:15px;background:#fff}
+.chips input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.btn{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:10px 20px;border:1px solid var(--ink);border-radius:6px;background:var(--ink);color:#fff;cursor:pointer}
+.btn.g{background:#fff;color:var(--ink);border-color:#cfccc5}
+.btn.next{background:var(--y);color:var(--ink);border-color:var(--y)}
+.btn:disabled{opacity:.4;cursor:default}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.fb{display:none;gap:8px;justify-items:center}.fb img{width:100%;max-width:220px;border:1px solid var(--line)}
+.stage{display:grid;gap:10px;padding:8px 16px 20px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tube{width:140px;height:208px;margin:20px auto 0;display:block;border:0;background:none;padding:0;cursor:pointer}
+.tube svg{width:100%;height:100%;overflow:visible}
+.tube.shake{animation:shake .55s ease-in-out 2}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(5deg)}}
+.stick{transition:transform .6s cubic-bezier(.2,1.4,.4,1)}.stick.up{transform:translateY(-60px)}
+.jiao{display:flex;gap:18px;justify-content:center;min-height:56px}.jiao svg{width:72px;height:48px}
+.jiao.toss svg{animation:toss .7s ease-out}
+@keyframes toss{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-56px) rotate(300deg)}100%{transform:translateY(0) rotate(720deg)}}
+.stepTxt{font-weight:700;text-align:center;margin:0;font-size:17px}
+.kpi{display:flex;gap:36px;flex-wrap:wrap}.kpi span{display:block;font-size:13px;color:var(--mut)}
+.big{font-weight:900;font-size:clamp(36px,5vw,56px);line-height:1;margin:0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mut);font-weight:500}
+tr.mk td{font-weight:900;background:var(--y)}
+.tbl{max-height:320px;overflow:auto;border-top:1px solid var(--ink)}
+#cvP.band{max-width:140px}#cvP.watch{max-width:300px;border-radius:50%;border:0;box-shadow:0 0 0 12px #222}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink)}
+.kit label{display:flex;align-items:center;gap:12px;font-size:16px;min-height:48px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.kit input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin:0}
+.kit .must::after{content:"必帶";font-size:12px;font-weight:700;margin-left:auto;color:var(--mut)}
+@media(max-width:480px){.kit{grid-template-columns:minmax(0,1fr)}}
+.dial{border:2px solid var(--ink);border-radius:12px;padding:22px;display:grid;gap:16px;width:100%;max-width:440px;background:#fff}
+.dial .lab{font-size:13px;color:var(--mut)}
+.dial .val{font-weight:900;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.dial .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.dial .hl{background:var(--y);justify-self:start;padding:0 6px}
+.dial .need{border-top:1px solid var(--line);padding-top:14px;display:grid}
+.dial .msg{font-size:15px;margin:6px 0 0}
+.bigb{font:inherit;font-weight:900;font-size:22px;min-height:72px;border-radius:10px;border:0;background:var(--ink);color:#fff;cursor:pointer;width:100%}
+.b2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.b2 button{font:inherit;min-height:48px;border-radius:8px;border:1px solid #cfccc5;background:#fff;cursor:pointer;font-size:15px}
+.quiz h3{font-size:clamp(20px,2.4vw,26px);margin:6px 0 16px}
+.opts{display:grid;gap:8px}
+.opts button{font:inherit;font-size:16px;text-align:left;min-height:52px;padding:10px 16px;border:1px solid #cfccc5;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.opts button:hover,.opts button:focus-visible{border-color:var(--ink)}
+.prog{display:flex;gap:4px}.prog i{flex:1;height:4px;background:var(--line)}.prog i.on{background:var(--ink)}
+.qn{font-size:13px;color:var(--mut);margin:12px 0 0}
+.eta{border:2px solid var(--ink);border-radius:12px;padding:22px;display:grid;gap:4px;background:#fff}
+.eta .lab{font-size:14px;color:var(--mut)}
+.eta .t{font-weight:900;font-size:clamp(40px,6vw,64px);line-height:1.05;background:var(--y);justify-self:start;padding:0 8px}
+.eta p{margin:6px 0 0}
+.sep{border:0;border-top:1px solid var(--line);margin:clamp(36px,5vw,64px) 0 0}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:22px max(4vw,16px) 32px}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}.out{position:static}}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.bar nav{gap:14px}}
+</style>
+</head>
+<body>
+<header class="bar"><a class="logo" href="#home">台北馬玩具箱</a><nav aria-label="主要"><a href="#run" data-k="run">我要跑</a><a href="#cheer" data-k="cheer">我來加油</a></nav><a href="/" style="margin-left:auto;font-size:13px;font-weight:700;color:var(--mut);text-decoration:none;white-space:nowrap">ZERO Running Crew ↗</a></header>
+
+<main>
+<!-- ============ 首頁 ============ -->
+<section id="home" hidden><div class="wrap">
+<div class="hero">
+<p class="kick">ZERO Running Crew · 2026 台北馬拉松 · 12 月 20 日 · 非官方</p>
+<h1>台北馬玩具箱</h1>
+<p>給台北馬跑者和加油親友的幾個小工具。填一次目標，從抽籤一路用到終點。</p>
+<span class="cd" id="cd"></span>
+</div>
+<div class="doors">
+<a class="door" href="#run"><span class="no">跑者</span><h2>我要跑</h2><span class="today" id="todayRun"></span>
+<ol><li>設定目標成績</li><li>抽一支跑馬籤</li><li>配速手環或手錶畫面</li><li>前一晚的裝備清單</li><li>比賽當天的賽中換算</li><li>完賽總結和人格測驗</li></ol></a>
+<a class="door" href="#cheer"><span class="no">加油的親友</span><h2>我來加油</h2>
+<ol><li>他幾點經過你站的地方</li><li>應援牌</li><li>應援號碼布</li></ol></a>
+</div>
+</div></section>
+
+<!-- ============ 共用樣式 ============ -->
+
+<!-- ============ 跑者 ============ -->
+<section class="page" id="run" hidden><div class="wrap">
+<div class="phead"><h1>我要跑</h1><p id="runSub">填一次目標，一步一步往下做。做完的步驟會打勾。</p></div>
+<nav class="track" id="track" aria-label="步驟"><ol id="trackList"></ol></nav>
+
+<!-- step: setup -->
+<div class="step" data-step="setup" hidden><div class="grid2">
+<div class="ctl">
+<h2 class="sh"><b>00</b>10 秒設定</h2>
+<p class="hint" style="font-size:15px">只填一次，存在你的手機裡。之後每一步都會自動用這些資料。</p>
+<form class="ctl" id="pf0" onsubmit="return false">
+<div class="f"><span class="lb">組別</span><div class="chips"><label><input type="radio" name="gd" value="42.195" checked><span>全馬 42.195</span></label><label><input type="radio" name="gd" value="21.0975"><span>半馬 21.0975</span></label></div></div>
+<div class="f"><label class="lb" for="gGoal">目標成績<small>時:分:秒</small></label><input type="text" id="gGoal" inputmode="numeric" placeholder="例如 3:59:00"></div>
+<div class="f"><label class="lb" for="gName">你的名字<small>會印在圖上，可不填</small></label><input type="text" id="gName" maxlength="14" placeholder="例如 ALEX"></div>
+<p class="hint" id="gErr" role="alert"></p>
+</form>
+<div class="acts" style="justify-content:flex-start"><button type="button" class="btn next" data-next="fortune">存好了，去抽籤 →</button></div>
+</div>
+<div class="out"><canvas id="cvG" width="1080" height="1920" aria-label="你的台北馬設定"></canvas></div>
+</div></div>
+
+<!-- step: fortune -->
+<div class="step" data-step="fortune" hidden><div class="grid2">
+<div class="ctl">
+<h2 class="sh"><b>01</b>抽一支跑馬籤</h2>
+<div class="stage">
+<button type="button" class="tube" id="tube" aria-label="搖籤筒"><svg viewBox="0 0 200 300" aria-hidden="true">
+<g class="stick" id="stick"><rect x="92" y="20" width="16" height="190" fill="#fff" stroke="#111" stroke-width="2"/><rect x="92" y="20" width="16" height="34" fill="#F2DE3A" stroke="#111" stroke-width="2"/><text id="stickNo" x="100" y="96" font-size="16" text-anchor="middle" fill="#111" font-family="Noto Serif TC"> </text></g>
+<g fill="#fff" stroke="#111" stroke-width="2"><rect x="64" y="64" width="12" height="116" transform="rotate(-8 70 180)"/><rect x="80" y="50" width="12" height="128" transform="rotate(-3 86 180)"/><rect x="110" y="52" width="12" height="128" transform="rotate(4 116 180)"/><rect x="126" y="64" width="12" height="116" transform="rotate(9 132 180)"/></g>
+<path d="M44 140 h112 l-10 150 h-92z" fill="#111"/><rect x="34" y="200" width="132" height="34" fill="#F2DE3A" transform="rotate(-6 100 217)"/>
+<text x="100" y="224" text-anchor="middle" font-family="Noto Sans TC" font-weight="900" font-size="22" fill="#111" transform="rotate(-6 100 217)">跑馬籤</text></svg></button>
+<p class="stepTxt" id="stepTxt" role="status">點籤筒開始</p>
+<div class="jiao" id="jiao" hidden><svg viewBox="0 0 90 60" id="j1"></svg><svg viewBox="0 0 90 60" id="j2"></svg></div>
+<div class="acts"><button type="button" class="btn" id="toss" hidden>擲筊</button><button type="button" class="btn g" id="again" hidden>重新抽</button></div>
+</div>
+<p class="hint">籤文是好玩的，裡面的提醒是一般跑者常聽到的原則。身體不舒服請找醫護站。</p>
+<div class="acts" style="justify-content:flex-start"><button type="button" class="btn next" data-next="pace">下一步：做配速手環 →</button></div>
+</div>
+<div class="out">
+<canvas id="cvF" width="1080" height="1920" aria-label="你的跑馬籤"></canvas>
+<div class="acts"><button type="button" class="btn" data-save="F" id="saveF" disabled>匯出限動圖</button><button type="button" class="btn g" id="copyF" disabled>複製籤文</button></div>
+<p class="hint" id="msgF" role="status"></p><div class="fb" id="fbF"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgF" alt="匯出的圖片"></div>
+</div>
+</div></div>
+
+<!-- step: pace -->
+<div class="step" data-step="pace" hidden><div class="grid2">
+<form class="ctl" id="pf" onsubmit="return false">
+<h2 class="sh"><b>02</b>配速手環</h2>
+<p class="hint" id="pFrom" style="font-size:15px"></p>
+<div class="f"><span class="lb">配速策略</span><div class="chips"><label><input type="radio" name="ps" value="0" checked><span>平均配速</span></label><label><input type="radio" name="ps" value="0.01"><span>前半稍慢，後半稍快</span></label></div></div>
+<div class="two"><div class="f"><span class="lb">列出</span><div class="chips"><label><input type="radio" name="pi" value="5" checked><span>每 5K</span></label><label><input type="radio" name="pi" value="1"><span>每 1K</span></label></div></div>
+<div class="f"><span class="lb">顯示成</span><div class="chips"><label><input type="radio" name="pv" value="band" checked><span>紙手環</span></label><label><input type="radio" name="pv" value="watch"><span>手錶畫面</span></label></div></div></div>
+<div class="kpi"><div><span>目標</span><p class="big" id="pBig">—</p></div><div><span>平均配速</span><p class="big" id="pAvg">—</p></div></div>
+<div class="tbl"><table><thead><tr><th>KM</th><th>該到的時間</th><th>這段配速</th></tr></thead><tbody id="pBody"></tbody></table></div>
+<div class="acts" style="justify-content:flex-start"><button type="button" class="btn next" data-next="kit">下一步：賽前裝備清單 →</button></div>
+</form>
+<div class="out">
+<canvas id="cvP" class="band" width="300" height="900" aria-label="配速手環預覽"></canvas>
+<p class="hint" id="pHow" style="max-width:380px;text-align:center"></p>
+<div class="acts"><button type="button" class="btn" data-save="P">匯出 PNG</button></div>
+<p class="hint" id="msgP" role="status"></p><div class="fb" id="fbP"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgP" alt="匯出的圖片"></div>
+</div>
+</div></div>
+
+<!-- step: kit -->
+<div class="step" data-step="kit" hidden><div class="grid2">
+<div class="ctl">
+<h2 class="sh"><b>03</b>前一晚：裝備清單</h2>
+<div class="kit" id="kList"></div>
+<div class="f"><span class="lb">裝備照<small>可不放</small></span><div><button type="button" class="btn g" id="kPick">選一張照片</button></div><input type="file" id="kPhoto" accept="image/*" hidden></div>
+<div class="acts" style="justify-content:flex-start"><button type="button" class="btn next" data-next="live">下一步：比賽當天 →</button></div>
+</div>
+<div class="out">
+<canvas id="cvK" width="1080" height="1920" aria-label="裝備卡預覽"></canvas>
+<div class="acts"><button type="button" class="btn" data-save="K">匯出限動圖</button></div>
+<p class="hint" id="msgK" role="status"></p><div class="fb" id="fbK"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgK" alt="匯出的圖片"></div>
+</div>
+</div></div>
+
+<!-- step: live -->
+<div class="step" data-step="live" hidden><div class="grid2">
+<form class="ctl" id="lf" onsubmit="return false">
+<h2 class="sh"><b>04</b>比賽當天：賽中換算</h2>
+<p class="hint" id="lFrom" style="font-size:15px"></p>
+<div class="f"><span class="lb">計算方式</span><div class="chips"><label><input type="radio" name="lm" value="manual" checked><span>看錶手動填</span></label><label><input type="radio" name="lm" value="timer"><span>手機計時</span></label></div></div>
+<div id="lManual" class="two"><div class="f"><label class="lb" for="lKm">現在第幾公里</label><input type="text" id="lKm" value="25" inputmode="decimal"></div><div class="f"><label class="lb" for="lEl">錶上經過時間</label><input type="text" id="lEl" value="2:20:10" inputmode="numeric"></div></div>
+<p class="hint" id="lTimerHint" hidden>過起跑線時按「開始」，每經過一個公里牌按一下「+1 公里」。重新整理頁面也不會停錶。</p>
+<p class="hint" id="lErr" role="alert"></p>
+<p class="hint">這頁不會讀取 GPS。比賽時以賽道上的公里牌為準，手錶距離常常會多一點。</p>
+<div class="acts" style="justify-content:flex-start"><button type="button" class="btn next" data-next="done">跑完了：完賽總結 →</button></div>
+</form>
+<div class="out">
+<div class="dial" aria-live="polite">
+<div class="g2"><div><div class="lab">經過時間</div><div class="val" id="dEl">—</div></div><div><div class="lab">目前位置</div><div class="val" id="dKm">—</div></div></div>
+<div class="g2"><div><div class="lab">比目標</div><div class="val" id="dDiff">—</div></div><div><div class="lab">照現在速度預估完賽</div><div class="val" id="dProj">—</div></div></div>
+<div class="need"><div class="lab">剩下每公里要跑</div><div class="val hl" id="dNeed">—</div><p class="msg" id="dMsg"></p></div>
+<div id="lBtns" hidden style="display:grid;gap:10px"><button type="button" class="bigb" id="lStart">開始</button><div class="b2"><button type="button" id="lMinus">−1 公里</button><button type="button" id="lReset">重設</button></div></div>
+</div>
+</div>
+</div></div>
+
+<!-- step: done -->
+<div class="step" data-step="done" hidden><div class="grid2">
+<div class="ctl">
+<h2 class="sh"><b>05</b>完賽總結</h2>
+<div class="f"><label class="lb" for="dFin">你的完賽時間<small>晶片成績，可不填</small></label><input type="text" id="dFin" inputmode="numeric" placeholder="例如 3:57:12"></div>
+<p class="hint" id="dVs" style="font-size:15px"></p>
+<div class="quiz" id="quiz"></div>
+</div>
+<div class="out">
+<canvas id="cvT" width="1080" height="1920" aria-label="完賽總結卡"></canvas>
+<div class="acts"><button type="button" class="btn" data-save="T" id="saveT" disabled>匯出限動圖</button><button type="button" class="btn g" id="copyT" disabled>複製分享文字</button></div>
+<p class="hint" id="msgT" role="status"></p><div class="fb" id="fbT"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgT" alt="匯出的圖片"></div>
+</div>
+</div></div>
+</div></section>
+
+<!-- ============ 親友 ============ -->
+<section class="page" id="cheer" hidden><div class="wrap">
+<div class="phead"><h1>我來加油</h1><p>填他的名字和目標，算出他幾點經過你站的地方，再做一塊應援牌和應援號碼布。</p></div>
+<div class="grid2">
+<form class="ctl" id="cf" onsubmit="return false">
+<h2 class="sh"><b>01</b>他幾點經過你這裡？</h2>
+<div class="two"><div class="f"><label class="lb" for="cName">他的名字</label><input type="text" id="cName" maxlength="10" value="" placeholder="例如 ALEX"></div><div class="f"><label class="lb" for="cGoal">他的目標成績</label><input type="text" id="cGoal" inputmode="numeric" placeholder="例如 3:59:00"></div></div>
+<div class="f"><span class="lb">組別</span><div class="chips"><label><input type="radio" name="cd" value="42.195" checked><span>全馬</span></label><label><input type="radio" name="cd" value="21.0975"><span>半馬</span></label></div></div>
+<div class="two"><div class="f"><label class="lb" for="cKm">你站在第幾公里</label><input type="text" id="cKm" value="30" inputmode="decimal"></div><div class="f"><label class="lb" for="cStart">他過起跑線的時間<small>依分區不同</small></label><input type="text" id="cStart" value="06:30" inputmode="numeric"></div></div>
+<p class="hint">大會 06:30 鳴槍，但後面分區的跑者可能晚幾分鐘到十幾分鐘才過起跑線。問一下他在哪一區，或請他起跑時傳訊息給你。</p>
+<p class="hint" id="cErr" role="alert"></p>
+</form>
+<div class="out" style="justify-items:stretch">
+<div class="eta" aria-live="polite"><span class="lab" id="etaLab">預計經過時間</span><span class="t" id="etaT">—</span><p id="etaNote"></p></div>
+<div class="tbl"><table><thead><tr><th>位置</th><th>大約經過時間</th></tr></thead><tbody id="cBody"></tbody></table></div>
+</div>
+</div>
+<hr class="sep">
+<div class="grid2">
+<form class="ctl" id="sf" onsubmit="return false">
+<h2 class="sh"><b>02</b>應援牌</h2>
+<div class="f"><span class="lb">標語</span><div class="chips" id="sSlogans"></div></div>
+<div class="f"><label class="lb" for="sCustom">或自己寫<small>最多 16 字</small></label><input type="text" id="sCustom" maxlength="16" placeholder="例如：跑完才能吃火鍋"></div>
+<div class="f"><span class="lb">底色</span><div class="chips"><label><input type="radio" name="sc" value="y" checked><span>黃底黑字</span></label><label><input type="radio" name="sc" value="c"><span>白底黑字</span></label><label><input type="radio" name="sc" value="k"><span>黑底黃字</span></label></div></div>
+<p class="hint">名字會用上面填的。匯出橫式 A4 比例，用 A4 或 A3 橫式列印，貼在厚紙板上。</p>
+</form>
+<div class="out">
+<canvas id="cvS" class="land" width="2000" height="1414" aria-label="應援牌預覽"></canvas>
+<div class="acts"><button type="button" class="btn" data-save="S">匯出應援牌</button></div>
+<p class="hint" id="msgS" role="status"></p><div class="fb" id="fbS"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgS" alt="匯出的圖片"></div>
+</div>
+</div>
+<hr class="sep">
+<div class="grid2">
+<form class="ctl" id="bf" onsubmit="return false">
+<h2 class="sh"><b>03</b>應援號碼布</h2>
+<div class="two"><div class="f"><label class="lb" for="bNo">號碼<small>4 位數</small></label><input type="text" id="bNo" maxlength="4" inputmode="numeric" placeholder="自動用他的目標"></div><div class="f"><label class="lb" for="bLine">一句話</label><input type="text" id="bLine" maxlength="18" value="頭號粉絲，沿路加油中"></div></div>
+<div class="f"><span class="lb">樣式</span><div class="chips"><label><input type="radio" name="bc" value="w" checked><span>白底</span></label><label><input type="radio" name="bc" value="y"><span>黃底</span></label></div></div>
+<p class="hint">這不是比賽號碼布，不能拿來參賽。用 A5 橫式列印，四個角用別針固定在你身上。</p>
+</form>
+<div class="out">
+<canvas id="cvN" class="land" width="1600" height="1130" aria-label="號碼布預覽"></canvas>
+<div class="acts"><button type="button" class="btn" data-save="N">匯出號碼布</button></div>
+<p class="hint" id="msgN" role="status"></p><div class="fb" id="fbN"><p class="hint">手機請長按下面的圖片，選「儲存到照片」，再發限動。電腦請在圖上按右鍵另存。</p><img id="imgN" alt="匯出的圖片"></div>
+</div>
+</div>
+</div></section>
+</main>
+<footer><span>由 <a href="/">ZERO Running Crew</a> 製作的非官方小工具，與賽事主辦單位無關。資料和照片只在你的瀏覽器裡處理，不會上傳。</span></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const val=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
+const Y="#F2DE3A",K="#111111",WH="#FAFAF7",MU="#7a7872",LN="#e2e0da";const RD=K,CR=WH;
+const W=1080;
+const save=(k,v)=>{try{localStorage.setItem("toybox."+k,JSON.stringify(v))}catch(e){}};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem("toybox."+k));return v??d}catch(e){return d}};
+// ---------- 共用 ----------
+function pt(s){s=(s||"").trim();const p=s.split(/[:：.]/).map(Number);if(!s||p.some(isNaN))return null;let t=0;for(const x of p)t=t*60+x;return t>0?t:null}
+function ft(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(c).padStart(2,"0")}`:`${m}:${String(c).padStart(2,"0")}`}
+function fp(s){let m=Math.floor(s/60),c=Math.round(s%60);if(c===60){m++;c=0}return `${m}'${String(c).padStart(2,"0")}"`}
+const AN=s=>`900 ${Math.round(s)}px "Noto Sans TC",sans-serif`;
+const TC=(w,s)=>`${w} ${Math.round(s)}px "Noto Sans TC",sans-serif`;
+const SR=s=>`900 ${Math.round(s)}px "Noto Sans TC",sans-serif`;
+const IS=s=>`500 ${Math.round(s)}px "Noto Sans TC",sans-serif`;
+const ST=(w,s)=>`${w} ${Math.round(s)}px "Noto Sans TC",sans-serif`;
+function fit(cx,txt,mk,s,maxW){cx.font=mk(s);const w=cx.measureText(txt).width;if(w>maxW){s=Math.max(10,Math.floor(s*maxW/w));cx.font=mk(s)}return s}
+function wrap(cx,txt,maxW){const out=[];let cur="";for(const ch of txt){if(cx.measureText(cur+ch).width>maxW&&cur&&!"，。！？、）」：；".includes(ch)){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);return out}
+function cond(cx,txt,x,y,font,sx,align="left"){cx.font=font;const w=cx.measureText(txt).width*sx;const x0=align==="center"?x-w/2:align==="right"?x-w:x;cx.save();cx.translate(x0,y);cx.scale(sx,1);cx.textAlign="left";cx.fillText(txt,0,0);cx.restore();return w}
+function condFit(cx,txt,mk,s,sx,maxW){cx.font=mk(s);const w=cx.measureText(txt).width*sx;return w>maxW?Math.floor(s*maxW/w):s}
+function frame(cx,w,h,bg,fg,no){cx.fillStyle=WH;cx.fillRect(0,0,w,h);cx.fillStyle=MU;cx.font=TC(700,Math.round(w/42));cx.textBaseline="alphabetic";cx.textAlign="left";cx.fillText("台北馬玩具箱　2026.12.20",w*.07,w*.09);cx.textAlign="right";cx.fillText(no||"",w*.93,w*.09);cx.fillStyle=K;cx.fillRect(w*.07,w*.11,w*.86,Math.max(3,w/360));cx.textAlign="left"}
+function eyes(){}
+function burst(){}
+// 貼紙字沿著曲線跑（三次貝茲曲線）
+function curve(){}
+function hl(cx,txt,x,y,size,w=900){cx.font=TC(w,size);const tw=cx.measureText(txt).width;cx.fillStyle=Y;cx.fillRect(x-size*.12,y-size*.86,tw+size*.24,size*1.08);cx.fillStyle=K;cx.fillText(txt,x,y);return tw}
+function setStk(){}
+// ---------- 匯出 ----------
+let dl=null;(async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use("downloads")}catch(e){dl=null}})();
+function exportCv(k,name){$("cv"+k).toBlob(async b=>{const msg=$("msg"+k);if(!b){msg.textContent="匯出失敗，請再試一次。";return}
+ if(dl){try{await dl.save({filename:name,data:b});msg.textContent="已匯出。";$("fb"+k).style.display="none";return}catch(err){if(err&&err.code==="declined"){msg.textContent="已取消下載。";return}}}
+ const touch=matchMedia("(pointer:coarse)").matches;
+ if(window.top===window.self&&!touch){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();msg.textContent="已下載。";return}
+ $("img"+k).src=URL.createObjectURL(b);$("fb"+k).style.display="grid";msg.textContent=""},"image/png")}
+async function copyTxt(t,k){try{await navigator.clipboard.writeText(t);$("msg"+k).textContent="已複製。"}catch(e){$("msg"+k).textContent=t}}
+
+// ================= 日期與設定 =================
+const RACE=new Date(2026,11,20);const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const dayDiff=Math.round((RACE-today)/864e5);
+$("cd").textContent=dayDiff>0?`距離比賽還有 ${dayDiff} 天`:dayDiff===0?"今天比賽，加油":"比賽結束了，辛苦了";
+let prof=load("prof",{dist:"42.195",goal:"",name:""});
+let doneSteps=load("steps",[]);
+const markDone=k=>{if(!doneSteps.includes(k)){doneSteps.push(k);save("steps",doneSteps);drawTrack()}};
+document.querySelector(`input[name=gd][value="${prof.dist}"]`).checked=true;$("gGoal").value=prof.goal;$("gName").value=prof.name;
+const G=()=>{const D=+prof.dist,T=pt(prof.goal);return{D,T,name:prof.name.trim(),avg:T?T/D:null}};
+const distName=D=>D>30?"全馬":"半馬";
+$("pf0").addEventListener("input",()=>{const g=$("gGoal").value;prof={dist:val("gd"),goal:g,name:$("gName").value};save("prof",prof);$("gErr").textContent=g&&!pt(g)?"目標成績的格式看不懂，請用 3:59:00 這種寫法。":"";drawSetup();if(pt(g))markDone("setup")});
+function drawSetup(){const cv=$("cvG"),cx=cv.getContext("2d"),H=1920,g=G();frame(cx,W,H,0,0,"我的目標");cx.fillStyle=K;
+ cx.font=TC(700,48);cx.fillText(g.name?`${g.name} 的台北馬`:"我的台北馬",76,330);
+ cx.font=TC(900,250);cx.fillText(g.T?ft(g.T):"—",70,600);
+ cx.font=TC(500,44);cx.fillStyle=MU;cx.fillText(g.T?`${distName(g.D)}　平均配速 ${fp(g.avg)} / km`:"先填目標成績",76,690);
+ if(g.T){const rows=[["5K",g.avg*5],["10K",g.avg*10],["半程",g.T/2],[g.D>30?"30K":"15K",g.avg*(g.D>30?30:15)],["終點",g.T]];let y=880;cx.fillStyle=K;cx.fillRect(76,y-60,W-152,3);
+  rows.forEach(([k,t])=>{cx.fillStyle=MU;cx.font=TC(500,40);cx.textAlign="left";cx.fillText(k,76,y+10);cx.fillStyle=K;cx.font=TC(900,54);cx.textAlign="right";cx.fillText(ft(t),W-76,y+14);cx.fillStyle=LN;cx.fillRect(76,y+50,W-152,2);y+=118});cx.textAlign="left"}
+ if(dayDiff>0)hl(cx,`距離比賽還有 ${dayDiff} 天`,76,1720,56)}
+
+// ================= 跑馬籤 =================
+const LOTS=[
+["大吉","起跑莫隨人潮湧","留力方得笑終程","開場慢一點，後面的你會感謝現在的你。","38K","水","前 5 公里比目標慢一點","跟著前面的人一起衝"],
+["大吉","一夜好眠勝仙丹","晨光照路腿生風","賽前兩晚都睡好，比只睡好前一晚更重要。","21K","香蕉","早點上床","熬夜研究賽道影片"],
+["大吉","步步皆穩心不亂","終點拱門為君開","照自己的節奏跑，終點會等你。","42K","電解質飲料","盯自己的錶","盯別人的背影"],
+["大吉","新鞋莫上比賽路","舊鞋知你每一步","比賽日不嘗鮮，穿你練過的裝備。","10K","能量膠","穿練跑過的鞋","比賽當天才穿新鞋"],
+["中吉","補給站前莫貪多","一杯清水勝珍饈","平常練習沒吃過的，比賽當天先別吃。","25K","水","照練習時的方式補給","補給站連吃三根香蕉"],
+["中吉","三十公里牆雖高","小步慢行亦能過","撞牆時縮小步伐、穩住呼吸，先求跑完。","30K","運動飲料","縮小步伐","一停下來就不想動"],
+["中吉","眾人加油聲震天","借來三分好氣力","沿路的加油聲是免費的能量，記得揮手回應。","15K","可樂","跟應援的人擊掌","戴耳機錯過所有加油"],
+["中吉","擺臂放鬆肩莫聳","氣定神閒上橋頭","累的時候檢查一下肩膀，放鬆就省力。","18K","運動飲料","上坡時縮小步伐","聳肩咬牙硬撐"],
+["中吉","晨起早餐三小時","腹中安穩路自長","早餐吃熟悉的，提早吃完讓肚子有時間消化。","5K","吐司","吃平常習慣的早餐","賽前吃一大份沒試過的東西"],
+["中吉","冬晨寒風莫畏懼","舊衣一件擋風霜","十二月清晨偏涼，起跑前可以披件準備丟掉的舊外套。","3K","水","帶件拋棄式外套","穿太多，跑到一半熱到不行"],
+["中吉","心中默念配速表","十公里後見真章","前十公里只是熱身，真正的比賽在後面。","11K","水","前段跑得像在聊天","前 10K 就拚 PB"],
+["小吉","鞋帶雙結繫牢固","免得半路屈身忙","小事決定大事，出門前再檢查一次。","7K","水","鞋帶打雙結","號碼布別歪"],
+["小吉","防磨先抹腋與足","四十公里不磨傷","容易摩擦的地方，賽前先做好防護。","40K","運動飲料","先做好防磨","跑完才發現磨破皮"],
+["小吉","廁所隊伍長如龍","提早排隊免心慌","起跑區的廁所大排長龍，提早去排。","1K","水","提早到會場","最後五分鐘才去排廁所"],
+["小吉","錶上數字莫盡信","身體感覺才是真","大樓和隧道會讓 GPS 亂跳，配速要搭配體感判斷。","16K","能量膠","用體感調整配速","為了錶上的數字硬衝"],
+["小吉","終點衝刺留餘力","拱門照片最好看","留一點力氣，給最後 200 公尺和鏡頭。","42K","可樂","衝線時抬頭","衝線時低頭按錶"],
+["小吉","慢者亦能抵終點","勇者何須爭先行","完賽就是贏，速度是額外的獎勵。","20K","香蕉","享受過程","一直跟別人比"],
+["吉","賽後莫忘緩步走","補水伸展再拍照","跑完先慢慢走、補水，別一過線就坐下。","43K","運動飲料","跑完先走一走","一過線就躺平"],
+["吉","呼吸吐納隨步伐","節奏穩時心自寬","找到舒服的呼吸節奏，心跳也會跟著穩下來。","12K","水","用呼吸穩住節奏","邊跑邊講太多話"],
+["吉","有伴同行不覺遠","談笑之間過半程","找個配速相近的人一起跑，時間過得特別快。","21K","水","找個配速相近的跑友","跟著比你快的人硬撐"],
+["末吉","昨夜追劇到三更","今朝雙腿重如鉛","已經發生的就別想了，今天保守跑，安全完賽最重要。","25K","能量膠","調低目標","硬拚 PB"],
+["末吉","新鞋閃亮剛上腳","水泡朵朵腳底開","如果真的穿了新鞋，帶好 OK 繃，感覺不對就放慢。","9K","水","帶 OK 繃","忍痛硬跑"],
+["撞牆吉","三十五K記憶空","只記可樂一大杯","會累是正常的，撐過去就是故事。","35K","可樂","把剩下的路切成一公里一公里","一直去想還剩幾公里"],
+["撞牆吉","雙腿已非吾所有","靈魂先抵終點線","身體很誠實，跑不動就走，走也是在前進。","38K","運動飲料","走跑交替","硬撐到受傷"]
+];
+const ZH="〇一二三四五六七八九";
+const zhNum=n=>n<=10?(n===10?"十":ZH[n]):n<20?"十"+ZH[n-10]:ZH[Math.floor(n/10)]+"十"+(n%10?ZH[n%10]:"");
+let lot=load("lot",-1),phase=lot>=0?"done":"idle";
+const jiao=(flat)=>flat?`<path d="M5 30 Q45 -6 85 30 Z" fill="#F2DE3A" stroke="#111" stroke-width="3"/>`:`<path d="M5 30 Q45 66 85 30 Z" fill="#111"/><path d="M5 30 Q45 20 85 30" fill="none" stroke="#777" stroke-width="2"/>`;
+$("j1").innerHTML=jiao(true);$("j2").innerHTML=jiao(false);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduce){const a=$("crsAnim");if(a)a.remove()}
+const step=t=>$("stepTxt").textContent=t;
+if(phase==="done"){step(`你上次抽到第${zhNum(lot+1)}籤。想重抽就再點一次籤筒。`);$("saveF").disabled=false;$("copyF").disabled=false}
+$("tube").addEventListener("click",()=>{if(phase==="shaking"||phase==="toss")return;phase="shaking";$("stick").classList.remove("up");$("jiao").hidden=true;$("toss").hidden=true;$("again").hidden=true;
+ const t=$("tube");t.classList.remove("shake");void t.offsetWidth;t.classList.add("shake");step("搖籤中……");
+ setTimeout(()=>{lot=Math.floor(Math.random()*LOTS.length);$("stickNo").textContent=zhNum(lot+1);$("stick").classList.add("up");phase="drawn";step(`抽到第${zhNum(lot+1)}籤。擲筊，是不是這一支？`);$("jiao").hidden=false;$("toss").hidden=false;$("toss").disabled=false;$("toss").focus()},reduce?50:1150)});
+$("toss").addEventListener("click",()=>{if(phase!=="drawn")return;phase="toss";$("toss").disabled=true;const r=Math.random(),res=r<.5?"s":r<.75?"x":"y";
+ const j=$("jiao");j.classList.remove("toss");void j.offsetWidth;j.classList.add("toss");
+ setTimeout(()=>{const a=res==="s"?[true,false]:res==="x"?[true,true]:[false,false];$("j1").innerHTML=jiao(a[0]);$("j2").innerHTML=jiao(a[1]);
+  if(res==="s"){phase="done";save("lot",lot);markDone("fortune");step(`聖筊！第${zhNum(lot+1)}籤是你的。`);drawLot();$("saveF").disabled=false;$("copyF").disabled=false}
+  else if(res==="x"){phase="drawn";$("toss").disabled=false;step("笑筊，神明笑而不答。再擲一次。")}
+  else{phase="idle";$("toss").hidden=true;$("again").hidden=false;step("陰筊，不是這支。再抽一次。")}},reduce?50:750)});
+$("again").addEventListener("click",()=>{$("again").hidden=true;$("tube").click()});
+function drawLot(){const cv=$("cvF"),cx=cv.getContext("2d"),H=1920,g=G();
+ if(phase!=="done"){frame(cx,W,H,0,0,"跑馬籤");cx.fillStyle=K;cx.font=TC(900,200);cx.fillText("跑馬籤",70,560);cx.font=TC(500,48);cx.fillStyle=MU;cx.fillText("搖一搖籤筒，擲出聖筊才算數。",76,680);cx.fillText("共 24 支。",76,750);return}
+ const L=LOTS[lot];frame(cx,W,H,0,0,`第 ${lot+1} / 24 籤`);
+ cx.fillStyle=K;cx.font=TC(900,150);cx.fillText(`第${zhNum(lot+1)}籤`,70,370);hl(cx,L[0],80,500,72);
+ cx.fillStyle=K;cx.font=TC(900,80);const top=600,gap=88;[L[1],L[2]].forEach((line,c)=>{const x=W-150-c*120;[...line].forEach((ch,k)=>{cx.textAlign="center";cx.fillText(ch,x,top+80+k*gap)})});cx.textAlign="left";
+ let y=640;cx.fillStyle=MU;cx.font=TC(700,30);cx.fillText("解曰",76,y);y+=56;cx.fillStyle=K;cx.font=TC(700,36);wrap(cx,L[3],560).forEach(l=>{cx.fillText(l,76,y);y+=52});y+=36;
+ [["幸運公里",L[4]],["幸運補給",L[5]],["宜",L[6]],["忌",L[7]]].forEach(c=>{cx.fillStyle=MU;cx.font=TC(700,28);cx.fillText(c[0],76,y);y+=50;cx.fillStyle=K;const s=fit(cx,c[1],q=>TC(900,q),42,560);cx.fillText(c[1],76,y);y+=s+30});
+ if(g.T){const sy=1440;cx.fillStyle=K;cx.fillRect(76,sy,W-152,3);const parts=[["目標",ft(g.T)],["配速",fp(g.avg)],["半程",ft(g.T/2)],["前 5K",fp(g.avg*1.02)]],pw=(W-152)/4;
+  parts.forEach((p,k)=>{const x=76+pw*k;cx.fillStyle=MU;cx.font=TC(700,26);cx.fillText(p[0],x,sy+60);cx.fillStyle=K;fit(cx,p[1],q=>TC(900,q),54,pw-20);cx.fillText(p[1],x,sy+130)})}
+ cx.fillStyle=MU;cx.font=TC(500,36);cx.fillText(g.name?`${g.name} 求得此籤`:"誠心求得此籤",76,1790)}
+$("copyF").addEventListener("click",()=>{if(lot<0)return;const L=LOTS[lot],g=G();copyTxt(`我抽到台北馬跑馬籤第${zhNum(lot+1)}籤【${L[0]}】\n${L[1]}，${L[2]}\n宜：${L[6]}　忌：${L[7]}${g.T?`\n目標 ${ft(g.T)}，配速 ${fp(g.avg)}/km`:""}\n你抽到哪一支？`,"F")});
+
+// ================= 配速手環 =================
+let plan=null;
+function calcPlan(){const g=G();if(!g.T)return null;const D=g.D,T=g.T,e=+val("ps"),st=+val("pi");
+ const avg=T/D,p1=avg*(1+e),p2=avg*(1-e),h=D/2,at=k=>k<=h?k*p1:h*p1+(k-h)*p2,ks=[];for(let k=st;k<D-.05;k+=st)ks.push(k);if(st===5)ks.push(h);ks.push(D);ks.sort((a,b)=>a-b);
+ const rows=[];let pk=0,ptt=0;for(const k of ks){const t=at(k);rows.push({k,t,pace:(t-ptt)/(k-pk),mark:k===h||k===D});pk=k;ptt=t}return{D,T,avg,rows,e,step:st}}
+const kL=(k,D)=>k===D?"終點":Math.abs(k-D/2)<1e-6?"半程":`${k}K`;
+function drawBand(cv,p){const rowH=p.step===1?44:66,head=190,Wd=300,H=head+p.rows.length*rowH+50;cv.width=Wd;cv.height=H;const cx=cv.getContext("2d");
+ cx.fillStyle="#fff";cx.fillRect(0,0,Wd,H);cx.fillStyle=K;cx.fillRect(0,0,Wd,head-16);cx.fillStyle=Y;cx.fillRect(0,head-40,Wd,24);
+ cx.fillStyle=Y;cx.textAlign="center";cx.font=TC(900,22);cx.fillText(p.D>30?"台北馬 全馬目標":"台北馬 半馬目標",Wd/2,40);
+ fit(cx,ft(p.T),q=>AN(q),70,Wd-30);cx.fillText(ft(p.T),Wd/2,110);cx.fillStyle="#fff";cx.font=AN(20);cx.fillText(`AVG ${fp(p.avg)}/KM${p.e?" · NEG":""}`,Wd/2,138);
+ p.rows.forEach((r,i)=>{const y=head+i*rowH;if(r.mark){cx.fillStyle=Y;cx.fillRect(0,y,Wd,rowH)}cx.fillStyle="#ddd";cx.fillRect(0,y+rowH-1,Wd,1);
+  cx.fillStyle=K;cx.textAlign="left";cx.font=TC(900,p.step===1?20:24);cx.fillText(kL(r.k,p.D),14,y+rowH*.66);cx.textAlign="right";cx.font=AN(p.step===1?28:38);cx.fillText(ft(r.t),Wd-12,y+rowH*.72)});
+ cx.strokeStyle=K;cx.lineWidth=3;cx.strokeRect(1.5,1.5,Wd-3,H-3);cx.fillStyle="#777";cx.textAlign="center";cx.font=TC(500,15);cx.fillText("台北馬玩具箱 · 非官方",Wd/2,H-18)}
+function drawWatch(cv,p){const S=454,c=S/2;cv.width=S;cv.height=S;const cx=cv.getContext("2d");cx.clearRect(0,0,S,S);cx.save();cx.beginPath();cx.arc(c,c,c,0,7);cx.clip();cx.fillStyle="#000";cx.fillRect(0,0,S,S);
+ cx.strokeStyle=Y;cx.lineWidth=8;cx.beginPath();cx.arc(c,c,c-6,-Math.PI*.82,-Math.PI*.18);cx.stroke();
+ cx.textAlign="center";cx.fillStyle="#9a9a9a";cx.font=AN(17);cx.fillText(p.D>30?"TAIPEI 42K TARGET":"TAIPEI 21K TARGET",c,62);
+ cx.fillStyle="#fff";cx.font=AN(52);cx.fillText(ft(p.T),c,112);cx.fillStyle=Y;cx.font=AN(18);cx.fillText(`AVG ${fp(p.avg)}/KM`,c,136);
+ const rows=p.rows.filter(r=>p.step===5||r.k%5===0||r.mark),half=Math.ceil(rows.length/2),rh=Math.min(44,Math.floor(250/half)),y0=176;
+ cx.strokeStyle="#333";cx.lineWidth=2;cx.beginPath();cx.moveTo(c,y0-22);cx.lineTo(c,y0-22+half*rh);cx.stroke();
+ rows.forEach((r,i)=>{const col=i<half?0:1,y=y0+(i%half)*rh,xl=col?c+12:44,xr=col?S-46:c-12;cx.textAlign="left";cx.fillStyle=r.mark?Y:"#8f8f8f";cx.font=TC(700,rh*.4);cx.fillText(kL(r.k,p.D),xl,y);cx.textAlign="right";cx.fillStyle="#fff";cx.font=AN(rh*.62);cx.fillText(ft(r.t),xr,y)});
+ cx.restore()}
+
+const isW=()=>val("pv")==="watch";
+function renderPace(){plan=calcPlan();const g=G();
+ $("pFrom").innerHTML=g.T?`用你設定的目標：${distName(g.D)} <b>${ft(g.T)}</b>　<a href="#run-setup" style="color:var(--stk)">改目標</a>`:`還沒設定目標成績。<a href="#run-setup" style="color:var(--stk)">先去設定 →</a>`;
+ if(!plan){$("pBig").textContent="—";$("pAvg").textContent="—";$("pBody").innerHTML="";return}
+ $("pBig").textContent=ft(plan.T);$("pAvg").textContent=fp(plan.avg);
+ $("pBody").innerHTML=plan.rows.map(r=>`<tr class="${r.mark?"mk":""}"><td>${kL(r.k,plan.D)}</td><td>${ft(r.t)}</td><td>${fp(r.pace)}</td></tr>`).join("");
+ const cv=$("cvP");cv.className=isW()?"watch":"band";if(isW())drawWatch(cv,plan);else drawBand(cv,plan);
+ $("pHow").textContent=isW()?"454×454 圓形錶面圖，列每 5 公里和半程。Garmin 可以用官方的 Face It 錶面 App 把它設成錶面。":"用 A4 直式列印，沿外框剪下，寬約 3 公分，用透明膠帶貼在手腕上。";markDone("pace")}
+$("pf").addEventListener("input",renderPace);
+
+// ================= 裝備清單 =================
+const KIT=[["號碼布",1],["計時晶片",1],["跑鞋",1],["別針或號碼帶",1],["跑衣",0],["跑褲",0],["跑襪",0],["手錶",0],["能量膠",0],["防磨膏",0],["拋棄式外套",0],["帽子或頭帶",0],["手機",0],["悠遊卡",0],["身分證件",0],["賽前早餐",0]];
+let kOn=load("kit",[]),kImg=null;
+$("kList").innerHTML=KIT.map((k,i)=>`<label class="${k[1]?"must":""}"><input type="checkbox" data-i="${i}"${kOn.includes(i)?" checked":""}>${k[0]}</label>`).join("");
+$("kList").addEventListener("change",e=>{const i=+e.target.dataset.i;kOn=e.target.checked?[...kOn,i]:kOn.filter(x=>x!==i);save("kit",kOn);drawKit();if(KIT.every((k,j)=>!k[1]||kOn.includes(j)))markDone("kit")});
+$("kPick").addEventListener("click",()=>$("kPhoto").click());
+$("kPhoto").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{kImg=im;$("kPick").textContent="換一張照片";drawKit()};im.src=URL.createObjectURL(f)});
+function drawKit(){const cv=$("cvK"),cx=cv.getContext("2d"),H=1920,n=kOn.length,all=KIT.length,ready=KIT.every((k,i)=>!k[1]||kOn.includes(i)),g=G();frame(cx,W,H,0,0,"賽前裝備");
+ let top=150;if(kImg){const ph=760,r=Math.max((W-152)/kImg.width,ph/kImg.height),iw=kImg.width*r,ih=kImg.height*r;cx.save();cx.beginPath();cx.rect(76,190,W-152,ph);cx.clip();cx.drawImage(kImg,76+(W-152-iw)/2,190+(ph-ih)/2,iw,ih);cx.restore();top=980}
+ cx.fillStyle=K;cx.font=TC(900,kImg?110:170);cx.fillText(ready?"準備好了":"還在準備",70,top+(kImg?120:250));
+ cx.font=TC(500,44);cx.fillStyle=MU;cx.fillText(`${g.name?g.name+"　":""}${n} / ${all} 項`,76,top+(kImg?190:340));
+ let y=top+(kImg?260:460);const cw=(W-152)/2,rh=kImg?50:66;cx.fillStyle=K;cx.fillRect(76,y-40,W-152,3);
+ KIT.forEach((k,i)=>{const x=76+(i%2)*cw,yy=y+Math.floor(i/2)*rh+rh*.45,on=kOn.includes(i),b=rh*.42;cx.strokeStyle=on?K:"#bbb";cx.lineWidth=3;cx.strokeRect(x,yy-b,b,b);
+  if(on){cx.fillStyle=Y;cx.fillRect(x,yy-b,b,b);cx.strokeStyle=K;cx.strokeRect(x,yy-b,b,b);cx.lineWidth=5;cx.beginPath();cx.moveTo(x+b*.2,yy-b*.5);cx.lineTo(x+b*.42,yy-b*.25);cx.lineTo(x+b*.85,yy-b*.8);cx.stroke()}
+  cx.fillStyle=on?K:"#9a978f";cx.font=TC(on?700:500,rh*.44);cx.fillText(k[0],x+b+18,yy-4)});
+ if(!ready){cx.fillStyle=MU;cx.font=TC(500,32);cx.fillText("號碼布、晶片、跑鞋、別針是必帶的。",76,1820)}}
+
+// ================= 賽中換算 =================
+let lt=load("live",{start:0,km:0});
+const lm=()=>val("lm");
+function liveCalc(){const g=G();$("lErr").textContent="";
+ $("lFrom").innerHTML=g.T?`目標：${distName(g.D)} <b>${ft(g.T)}</b>，配速 ${fp(g.avg)}/km　<a href="#run-setup" style="color:var(--stk)">改目標</a>`:`還沒設定目標成績。<a href="#run-setup" style="color:var(--stk)">先去設定 →</a>`;
+ if(!g.T)return;const D=g.D,T=g.T;let km,el;
+ if(lm()==="manual"){km=parseFloat($("lKm").value);el=pt($("lEl").value);if(!(km>0)||!el){$("lErr").textContent="請填現在的公里數和經過時間。";return}if(km>=D){$("lErr").textContent="公里數要比全程短。";return}}
+ else{if(!lt.start){showL(0,0,D,T);return}el=(Date.now()-lt.start)/1000;km=lt.km}
+ showL(km,el,D,T);markDone("live")}
+function showL(km,el,D,T){const avg=T/D,diff=km*avg-el,rem=D-km,left=T-el;
+ $("dEl").textContent=el?ft(el):"0:00";$("dKm").textContent=`${+km.toFixed(2)}K`;
+ if(!km){$("dDiff").textContent="—";$("dProj").textContent="—";$("dNeed").textContent=fp(avg)+"/KM";$("dMsg").textContent="還沒開始。上面就是你的目標配速。";return}
+ $("dDiff").textContent=(diff>=0?"+":"−")+ft(Math.abs(diff));$("dDiff").className="val"+(diff>=0?" hl":"");$("dProj").textContent=ft(el/km*D);
+ if(left<=0){$("dNeed").textContent="—";$("dMsg").textContent="這個目標已經來不及了。換個目標，安全跑完最重要。";return}
+ const need=left/rem,r=need/avg;$("dNeed").textContent=fp(need)+"/KM";
+ $("dMsg").textContent=(diff>=0?`領先 ${ft(diff)}。`:`落後 ${ft(-diff)}。`)+(r>1.03?`可以比原本配速每公里慢 ${Math.round(need-avg)} 秒，穩穩跑。`:r<.97?`每公里要比原本配速快 ${Math.round(avg-need)} 秒，量力而為。`:"跟原本配速差不多，維持住。")}
+function liveUI(){const t=lm()==="timer";$("lManual").hidden=t;$("lTimerHint").hidden=!t;$("lBtns").hidden=!t;$("lStart").textContent=lt.start?"+1 公里":"開始";liveCalc()}
+$("lf").addEventListener("input",liveUI);
+$("lStart").addEventListener("click",()=>{if(!lt.start){lt={start:Date.now(),km:0}}else lt.km=Math.min(lt.km+1,Math.floor(G().D));save("live",lt);liveUI()});
+$("lMinus").addEventListener("click",()=>{lt.km=Math.max(0,lt.km-1);save("live",lt);liveCalc()});
+$("lReset").addEventListener("click",()=>{lt={start:0,km:0};save("live",lt);liveUI()});
+setInterval(()=>{if(location.hash==="#run-live"&&lm()==="timer"&&lt.start)liveCalc()},1000);
+
+// ================= 完賽總結＋人格 =================
+const TYPES={
+ A:["配速表本人","THE METRONOME","每公里誤差不超過 3 秒，手錶比你還緊張。","D","B"],
+ B:["補給站美食評論家","THE GOURMET","每一站都吃過，配速只是參考值。","C","A"],
+ C:["拱門網美","FINISH-LINE STAR","終點照比成績重要，衝線前會先整理頭髮。","B","H"],
+ D:["社交型跑者","THE SOCIAL RUNNER","跑完全馬，IG 多了 12 個好友。","C","H"],
+ E:["最後一公里的人","THE CLOSER","前面 41 公里都在等這一刻。","A","F"],
+ F:["開場火箭","THE ROCKET","前 5 公里跑出 PB，後面交給天意。","G","E"],
+ G:["撞牆生還者","THE SURVIVOR","35K 之後記憶一片空白，但你還是跑完了。","F","A"],
+ H:["獨行俠","THE LONE WOLF","耳機一戴，世界只剩呼吸和腳步聲。","A","D"]};
+const QS=[
+ ["起跑前 10 分鐘，你在幹嘛？",[["再確認一次配速計畫","A"],["吃最後一根香蕉","B"],["找角度自拍","C"],["跟旁邊的人聊天","D"]]],
+ ["槍聲響起，第一公里你……",[["照計畫慢慢來","AE"],["被人潮帶著衝出去","F"],["先找朋友在哪","D"],["戴上耳機進入自己的世界","H"]]],
+ ["看到補給站，你會？",[["拿一杯水，不減速","A"],["每一樣都試一點","B"],["停下來跟志工道謝","C"],["可樂！這是我的燃料","G"]]],
+ ["跑到 30 公里，你的狀態是？",[["剛剛好，準備開始加速","E"],["開始後悔開場那麼快","F"],["腦袋空白，但腳還在動","G"],["一路跟同一群人聊到現在","D"]]],
+ ["你的耳機？",[["不戴，要聽沿路的加油聲","D"],["戴，播自己的歌單","H"],["戴，但只聽配速提醒","A"],["忘在家裡了","B"]]],
+ ["最後一公里，你？",[["全力衝刺，超越 10 個人","E"],["整理頭髮，準備拍照","C"],["只求平安走到終點","G"],["約旁邊的跑者一起衝線","D"]]],
+ ["過終點的第一件事？",[["按停手錶，看數據","A"],["找吃的","B"],["發限動","C"],["一個人坐著回味","H"]]],
+ ["你報名台北馬的原因？",[["想挑戰一個很快的成績","F"],["朋友揪的","D"],["獎牌和照片很好看","C"],["想知道自己能不能跑完","G"]]]];
+
+let qi=0,score={},result=load("type",null);
+$("dFin").value=load("fin","");
+$("dFin").addEventListener("input",()=>{save("fin",$("dFin").value);vsText();drawType()});
+function vs(){const g=G(),F=pt($("dFin").value);if(!F)return null;return{F,T:g.T,d:g.T?g.T-F:null}}
+function vsText(){const v=vs();$("dVs").textContent=!v?"":v.d==null?`完賽 ${ft(v.F)}。`:v.d>=0?`目標 ${ft(v.T)}，實際 ${ft(v.F)}，提早 ${ft(v.d)} 達標。`:`目標 ${ft(v.T)}，實際 ${ft(v.F)}，差 ${ft(-v.d)}。跑完就是贏。`}
+function renderQuiz(){const q=$("quiz");
+ if(result&&result.done){const t=TYPES[result.k];q.innerHTML=`<p class="qn">你的跑者人格</p><h3>${t[0]}</h3><p style="margin:0;font-weight:700">${t[2]}</p><div class="two" style="margin-top:18px"><div><span class="lb">最佳拍檔</span><p style="margin:4px 0 0;font-weight:900;font-size:20px">${TYPES[t[3]][0]}</p></div><div><span class="lb">天敵</span><p style="margin:4px 0 0;font-weight:900;font-size:20px">${TYPES[t[4]][0]}</p></div></div><div class="acts" style="justify-content:flex-start;margin-top:22px"><button type="button" class="btn g" id="qAgain">再測一次</button></div>`;
+  $("qAgain").addEventListener("click",()=>{qi=0;score={};result=null;save("type",null);$("saveT").disabled=true;$("copyT").disabled=true;renderQuiz()});drawType();$("saveT").disabled=false;$("copyT").disabled=false;return}
+ const [txt,opts]=QS[qi];q.innerHTML=`<div class="prog">${QS.map((_,i)=>`<i class="${i<qi?"on":""}"></i>`).join("")}</div><p class="qn">Q${qi+1} / ${QS.length}</p><h3>${txt}</h3><div class="opts">${opts.map((o,i)=>`<button type="button" data-i="${i}">${o[0]}</button>`).join("")}</div>`;
+ q.querySelector(".opts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;for(const k of opts[+b.dataset.i][1])score[k]=(score[k]||0)+1;qi++;
+  if(qi>=QS.length){const order="EAFGDCBH";let best=order[0];for(const k of order)if((score[k]||0)>(score[best]||0))best=k;result={k:best,done:true};save("type",result);markDone("done")}renderQuiz();const f=$("quiz").querySelector("button");if(f)f.focus()});
+ drawType()}
+function drawType(){const cv=$("cvT"),cx=cv.getContext("2d"),H=1920,g=G(),v=vs();frame(cx,W,H,0,0,"完賽總結");cx.fillStyle=K;
+ if(v){cx.font=TC(700,44);cx.fillText(g.name?`${g.name} 的台北馬`:"我的台北馬",76,320);cx.font=TC(900,220);cx.fillText(ft(v.F),66,560);
+  if(v.d!=null){hl(cx,v.d>=0?`提早 ${ft(v.d)} 達標`:`離目標差 ${ft(-v.d)}`,80,680,56);cx.fillStyle=MU;cx.font=TC(500,38);cx.fillText(`目標 ${ft(v.T)}`,80,760)}}
+ if(!(result&&result.done)){cx.fillStyle=MU;cx.font=TC(500,48);cx.fillText("做完人格測驗，",76,v?960:420);cx.fillText("這裡會出現你的跑者類型。",76,v?1030:490);return}
+ const t=TYPES[result.k];let y=v?940:360;cx.fillStyle=K;cx.fillRect(76,y-60,W-152,3);
+ cx.fillStyle=MU;cx.font=TC(700,34);cx.fillText("我的跑者類型",76,y);y+=130;cx.fillStyle=K;const s=fit(cx,t[0],q=>TC(900,q),120,W-152);cx.fillText(t[0],70,y);y+=70;
+ cx.fillStyle=K;cx.font=TC(500,40);wrap(cx,t[2],W-152).forEach(l=>{cx.fillText(l,76,y);y+=58});y+=40;
+ [["最佳拍檔",TYPES[t[3]][0]],["天敵",TYPES[t[4]][0]]].forEach((p,i)=>{const x=76+i*(W-152)/2;cx.fillStyle=MU;cx.font=TC(700,30);cx.fillText(p[0],x,y);cx.fillStyle=K;fit(cx,p[1],q=>TC(900,q),48,(W-152)/2-20);cx.fillText(p[1],x,y+66)})}
+$("copyT").addEventListener("click",()=>{if(!result)return;const t=TYPES[result.k],v=vs();copyTxt(`${v?`台北馬完賽 ${ft(v.F)}${v.d!=null?(v.d>=0?`，提早 ${ft(v.d)} 達標`:`，離目標差 ${ft(-v.d)}`):""}。\n`:""}我是台北馬的「${t[0]}」：${t[2]}\n最佳拍檔是${TYPES[t[3]][0]}，天敵是${TYPES[t[4]][0]}。你是哪一型？`,"T")});
+
+// ================= 親友：經過時間 =================
+const C0=load("cheer",{name:"",goal:"",dist:"42.195",km:"30",start:"06:30"});
+$("cName").value=C0.name;$("cGoal").value=C0.goal;$("cKm").value=C0.km;$("cStart").value=C0.start;document.querySelector(`input[name=cd][value="${C0.dist}"]`).checked=true;
+const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600)%24,m=Math.floor(s%3600/60);return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`};
+function eta(){save("cheer",{name:$("cName").value,goal:$("cGoal").value,dist:val("cd"),km:$("cKm").value,start:$("cStart").value});
+ const D=+val("cd"),T=pt($("cGoal").value),km=parseFloat($("cKm").value),st=pt($("cStart").value);$("cErr").textContent="";
+ const nm=$("cName").value.trim()||"他";
+ if(!T){$("etaT").textContent="—";$("etaNote").textContent="填他的目標成績，就能算經過時間。";$("cBody").innerHTML="";return}
+ if(!st){$("cErr").textContent="起跑時間請用 06:30 這種寫法。";return}
+ const s0=st*60,pace=T/D;// 06:30 → 6*60+30 分 → 秒
+ if(km>0&&km<=D){const t=s0+km*pace,b=km*pace*.04;$("etaLab").textContent=`${nm}大約經過 ${km}K 的時間`;$("etaT").textContent=`${clock(t-b/2)}–${clock(t+b)}`;$("etaNote").textContent=`照目標配速 ${fp(pace)}/km 推算。前後多抓一點，提早 5 分鐘站好位置。`}
+ else{$("etaT").textContent="—";$("etaNote").textContent=`公里數請填 0 到 ${D} 之間。`}
+ const ks=[];for(let k=5;k<D;k+=5)ks.push(k);ks.push(D/2,D);ks.sort((a,b)=>a-b);
+ $("cBody").innerHTML=ks.map(k=>`<tr class="${Math.abs(k-km)<.01?"mk":""}"><td>${kL(k,D)}</td><td>${clock(s0+k*pace)}</td></tr>`).join("");
+ drawSign();drawBib()}
+$("cf").addEventListener("input",eta);
+
+// ================= 應援牌 =================
+const SLOGANS=["你付錢來受苦的，加油","再一下就到了（騙你的）","腳在痠，是變強的聲音","撞牆了？把牆撞破","全台北都在等你回家","慢慢跑，早餐等你","拍這裡　充電","你比你想的還要強","42.195 你已經在路上了","這不是最後一公里，但你超棒"];
+$("sSlogans").innerHTML=SLOGANS.map((t,i)=>`<label><input type="radio" name="ss" value="${i}"${i?"":" checked"}><span>${t}</span></label>`).join("");
+function drawSign(){const cv=$("cvS"),cx=cv.getContext("2d"),Wd=2000,H=1414,m=val("sc"),bg={y:Y,r:WH,k:K,c:WH}[m]||Y,fg=m==="k"?Y:K;
+ cx.fillStyle=bg;cx.fillRect(0,0,Wd,H);
+ const txt=$("sCustom").value.trim()||SLOGANS[+val("ss")],nm=$("cName").value.trim();cx.textAlign="center";
+ let y=H/2+90;if(nm){cx.fillStyle=fg;fit(cx,nm,q=>TC(900,q),300,Wd-300);cx.fillText(nm,Wd/2,560);y=980}
+ let s=nm?170:250;cx.font=TC(900,s);let ls=wrap(cx,txt,Wd-300);while(ls.length>2&&s>90){s-=10;cx.font=TC(900,s);ls=wrap(cx,txt,Wd-300)}
+ const lh=s*1.15,st=y-(ls.length-1)*lh/2;cx.fillStyle=fg;ls.forEach((l,i)=>cx.fillText(l,Wd/2,st+i*lh));
+ cx.font=TC(700,34);cx.fillStyle=m==="k"?"#888":"rgba(0,0,0,.45)";cx.fillText("台北馬 2026.12.20",Wd/2,H-80);cx.textAlign="left"}
+$("sf").addEventListener("input",drawSign);
+
+// ================= 應援號碼布 =================
+function drawBib(){const cv=$("cvN"),cx=cv.getContext("2d"),Wd=1600,H=1130,m=val("bc"),bg=m==="y"?Y:"#FFFFFF";
+ cx.fillStyle="#e9e7e1";cx.fillRect(0,0,Wd,H);cx.fillStyle=bg;cx.fillRect(50,50,Wd-100,H-100);cx.strokeStyle="#cfccc5";cx.lineWidth=2;cx.strokeRect(50,50,Wd-100,H-100);
+ cx.fillStyle=K;cx.font=TC(700,46);cx.textAlign="left";cx.fillText("應援號碼布",110,160);cx.textAlign="right";cx.fillText("台北馬 12.20",Wd-110,160);cx.fillRect(110,195,Wd-220,4);
+ const T=pt($("cGoal").value),auto=T?(()=>{const h=Math.floor(T/3600),m2=Math.floor(T%3600/60);return `${h}${String(m2).padStart(2,"0")}`.padStart(4,"0")})():"0000";
+ const no=($("bNo").value.replace(/\D/g,"")||auto).padStart(4,"0").slice(0,4);cx.textAlign="center";fit(cx,no,q=>TC(900,q),520,Wd-300);cx.fillText(no,Wd/2,740);
+ const nm=$("cName").value.trim();cx.font=TC(900,84);cx.fillText(nm?`${nm} 加油團`:"加油團",Wd/2,870);
+ const line=$("bLine").value.trim();if(line){cx.fillStyle=MU;fit(cx,line,q=>TC(500,q),46,Wd-300);cx.fillText(line,Wd/2,950)}
+ cx.fillStyle="#9a978f";cx.font=TC(500,24);cx.fillText("非比賽號碼布，不能用於參賽",Wd/2,1030);
+ [[100,250],[Wd-100,250],[100,H-100],[Wd-100,H-100]].forEach(([x,y])=>{cx.fillStyle="#e9e7e1";cx.beginPath();cx.arc(x,y,13,0,7);cx.fill()});cx.textAlign="left"}
+$("bf").addEventListener("input",drawBib);
+
+// ================= 賽道進度條與路由 =================
+const STEPS=[["setup","設定"],["fortune","抽籤"],["pace","配速手環"],["kit","裝備清單"],["live","賽中換算"],["done","完賽總結"]];
+function recStep(){if(!G().T)return"setup";if(dayDiff===0)return"live";if(dayDiff<0)return"done";if(dayDiff<=1)return"kit";return doneSteps.includes("fortune")?(doneSteps.includes("pace")?"kit":"pace"):"fortune"}
+function drawTrack(cur){cur=cur||curStep;const rec=recStep();$("trackList").innerHTML=STEPS.map(([k,n],i)=>`<li><a class="${doneSteps.includes(k)?"done":""}" href="#run-${k}"${k===cur?' aria-current="step"':""}><b>步驟 ${i+1}</b>${n}${k===rec&&k!==cur?"<em>今天</em>":""}</a></li>`).join("")}
+let curStep="setup";
+const RUNREDRAW={setup:drawSetup,fortune:drawLot,pace:renderPace,kit:drawKit,live:liveUI,done:()=>{vsText();renderQuiz()}};
+function route(){let h=(location.hash||"#home").slice(1);const legacy={fortune:"run-fortune",pace:"run-pace",kit:"run-kit",live:"run-live",type:"run-done",sign:"cheer",bib:"cheer"};if(legacy[h])h=legacy[h];
+ let page=h==="cheer"?"cheer":h.startsWith("run")?"run":"home";
+ ["home","run","cheer"].forEach(p=>$(p).hidden=p!==page);document.querySelectorAll(".bar nav a").forEach(a=>a.dataset.k===page?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ if(page==="run"){curStep=h==="run"?recStep():h.slice(4);if(!STEPS.some(s=>s[0]===curStep))curStep="setup";document.querySelectorAll(".step").forEach(s=>s.hidden=s.dataset.step!==curStep);drawTrack(curStep);RUNREDRAW[curStep]();
+  const cp=$("track").querySelector('[aria-current="step"]');if(cp)$("track").scrollLeft=cp.offsetLeft-40}
+ if(page==="cheer"){eta()}
+ if(page==="home")homeToday();window.scrollTo(0,0)}
+function homeToday(){const r=recStep(),lab={setup:"從這裡開始：設定目標",fortune:"今天可以做：抽一支籤",pace:"今天可以做：配速手環",kit:"今天可以做：裝備清單",live:"今天比賽：打開賽中換算",done:"跑完了：完賽總結"}[r];$("todayRun").textContent=lab;}
+document.addEventListener("click",e=>{const n=e.target.closest("[data-next]");if(n){location.hash="#run-"+n.dataset.next}});
+
+const NAMES={F:()=>`跑馬籤-${lot+1}.png`,P:()=>isW()?"配速錶面.png":"配速手環.png",S:()=>"應援牌.png",K:()=>"裝備清單.png",N:()=>"應援號碼布.png",T:()=>"完賽總結.png"};
+document.addEventListener("click",e=>{const k=e.target.dataset&&e.target.dataset.save;if(k&&!e.target.disabled)exportCv(k,NAMES[k]())});
+addEventListener("hashchange",route);
+route();
+if(document.fonts)Promise.all([document.fonts.load(AN(60),"TAIPEI 0123456789:READY WHO ARE YOU"),document.fonts.load(TC(900,60),"台北馬玩具箱跑馬籤應援我準備好了"),document.fonts.load(SR(80),"第一二三四五六七八九十籤大吉中小末撞牆解曰"),document.fonts.load(IS(40),"( best partner )")]).then(route).catch(()=>{});
+}
+</script>
+</body>
+</html>
