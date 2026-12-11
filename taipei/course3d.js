@@ -188,7 +188,7 @@ const glass = new THREE.MeshPhongMaterial({ color: 0x8FB3BE, shininess: 90, spec
 }
 { // 市政府
   const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.2, 1.2, 1.7), 0xE7E1D5, 0, .6, 0)); g.add(mesh(new THREE.BoxGeometry(1.1, .5, 1.8), 0xD8D0C2, 0, 1.45, 0));
-  addLM(g, 25.0378, 121.5637, 2);
+  addLM(g, 25.0358, 121.5640, 2);
 }
 { // 中正紀念堂
   const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(3.4, .06, 3.4), 0xF3EFE7, 0, .04, 0, false));
@@ -345,11 +345,11 @@ for (let k = 1; k < FULL; k++) {
 }
 function arch(km, label) {
   const { p, dir } = at(km); const g = new THREE.Group(); g.position.copy(p); g.rotation.y = Math.atan2(dir.x, dir.z);
-  const tg = new THREE.TorusGeometry(.62, .09, 10, 24, Math.PI); g.add(mesh(tg, RED, 0, .02, 0));
+  const tg = new THREE.TorusGeometry(.66, .055, 10, 28, Math.PI); g.add(mesh(tg, RED, 0, .02, 0));
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(.9, .2), new THREE.MeshBasicMaterial({ map: textTex(label, 512, 112, '#ffffff', '#E8452C', 70), side: THREE.DoubleSide }));
-  plate.position.set(0, .66, 0); g.add(plate); scene.add(g);
+  plate.position.set(0, .74, 0); plate.scale.setScalar(.7); plate.rotation.y = Math.PI; g.add(plate); scene.add(g);
 }
-arch(.04, 'START'); arch(FULL - .03, 'FINISH');
+arch(.32, 'START'); arch(FULL - .03, 'FINISH');
 const SUP = [];
 const VOL = [];
 for (let k = 2.5; k < FULL; k += 2.5) {
@@ -486,6 +486,7 @@ function startRun(i) {
   pins.forEach(p => p.visible = false); sticks.forEach(p => p.visible = false);
   pk.forEach((r, j) => { r.dk = -.15 + rnd() * .9; r.lat = (rnd() - .5) * .8; r.v = .85 + rnd() * .3; }); pack.all.forEach(m => m.visible = true);
   camera.fov = 50; camera.updateProjectionMatrix();
+  { const { p, dir } = at(RUN.km); runner.position.copy(p); runner.rotation.y = Math.atan2(dir.x, dir.z); camera.position.copy(p).addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); controls.target.copy(p).addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); camera.lookAt(controls.target); fly = null; }
   host.scrollIntoView({ block: 'center', behavior: 'smooth' });
   say(`從 ${C.PINS[i][1]} 出發`);
 }
@@ -527,7 +528,7 @@ function loop() {
   if (fly) { fly.t += dt / fly.dur; const e = 1 - Math.pow(1 - Math.min(1, fly.t), 3); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.t >= 1) fly = null; }
   if (RUN.on) {
     const vmax = .14; const up = RUN.km > 21.2 && RUN.km < 22.2 ? .78 : 1;
-    RUN.v += ((RUN.hold && !RUN.finished ? vmax * up : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 1.5 : 2.6));
+    RUN.v += ((RUN.hold && !RUN.finished ? vmax * up : 0) - RUN.v) * Math.min(1, dt * (RUN.hold ? 2.4 : 2.6));
     RUN.km = Math.min(FULL, RUN.km + RUN.v * dt); RUN.lat += (RUN.latT - RUN.lat) * Math.min(1, dt * 7);
     const { p, dir } = at(RUN.km); const n = new THREE.Vector3(-dir.z, 0, dir.x);
     const sp = Math.min(1, RUN.v / .05);
@@ -541,7 +542,7 @@ function loop() {
     u.torso.rotation.x = .16 * sp; u.headG.rotation.x = -.1 * sp;
     const bob = Math.abs(Math.sin(RUN.ph * Math.PI)) * .035 * sp; runner.position.y += bob;
     // 身邊的人群
-    pk.forEach((r, j) => { r.dk += (RUN.v * (r.v - 1) + .0) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; const k = Math.min(FULL, Math.max(0, RUN.km + r.dk)); const a = at(k); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.sin(tAll * 8 * (RUN.v / vmax + .3) + r.ph)) * .03, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z)); });
+    pk.forEach((r, j) => { r.dk += (RUN.v * (r.v - 1) + .0) * dt; if (r.dk < -.2) r.dk += .95; if (r.dk > .75) r.dk -= .95; if (Math.abs(r.dk) < .03 && Math.abs(r.lat - RUN.lat) < .12) r.lat += r.lat > RUN.lat ? .01 : -.01; let k = RUN.km + r.dk; if (k < .02) k = .02 + (r.dk + .2) * .5; k = Math.min(FULL, k); const a = at(k); place(pack, j, a.p.x - a.dir.z * r.lat, a.p.y + .05 + Math.abs(Math.sin(tAll * 8 * (RUN.v / vmax + .3) + r.ph)) * .03, a.p.z + a.dir.x * r.lat, Math.atan2(a.dir.x, a.dir.z)); });
     flush(pack);
     let want, look;
     if (RUN.cam === 'third') { want = runner.position.clone().addScaledVector(dir, -2.4).add(new THREE.Vector3(0, 1.45, 0)); look = runner.position.clone().addScaledVector(dir, 2.4).add(new THREE.Vector3(0, .25, 0)); }
